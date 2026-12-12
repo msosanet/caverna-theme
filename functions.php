@@ -182,10 +182,10 @@ function caverna_scripts() {
 	wp_enqueue_style( 'caverna-style', get_stylesheet_uri(), array(), _S_VERSION );
 	wp_style_add_data( 'caverna-style', 'rtl', 'replace' );
 
-	wp_enqueue_style( 'caverna-radio-player', get_template_directory_uri() . '/assets/css/radio-player.css', array( 'caverna-style' ), _S_VERSION );
+	wp_enqueue_style( 'caverna-radio-player', get_template_directory_uri() . '/assets/css/radio-player.css', array( 'caverna-style' ), (string) filemtime( get_template_directory() . '/assets/css/radio-player.css' ) );
 
 	wp_enqueue_script( 'caverna-navigation', get_template_directory_uri() . '/js/navigation.js', array(), _S_VERSION, true );
-	wp_enqueue_script( 'caverna-radio-player', get_template_directory_uri() . '/assets/js/radio-player.js', array(), _S_VERSION, true );
+	wp_enqueue_script( 'caverna-radio-player', get_template_directory_uri() . '/assets/js/radio-player.js', array(), (string) filemtime( get_template_directory() . '/assets/js/radio-player.js' ), true );
 	wp_localize_script(
 		'caverna-radio-player',
 		'cavernaRadio',
@@ -343,11 +343,66 @@ function caverna_radio_stream_url() {
  */
 function caverna_radio_now_playing_data() {
 	return array(
-		'title'    => get_option( 'caverna_now_playing_title', __( 'Caverna Radio en vivo', 'caverna' ) ),
-		'program'  => get_option( 'caverna_now_playing_program', __( 'Musica online 24/7 desde el sur', 'caverna' ) ),
+		'title'    => get_option( 'caverna_now_playing_title', __( 'Caverna Radio', 'caverna' ) ),
+		'program'  => get_option( 'caverna_now_playing_program', __( 'Música online 24/7 desde el sur', 'caverna' ) ),
 		'category' => get_option( 'caverna_now_playing_category', __( 'EN VIVO', 'caverna' ) ),
 		'artwork'  => esc_url_raw( get_option( 'caverna_now_playing_artwork', '' ) ),
 	);
+}
+
+/**
+ * Read the live track for Caverna's Icecast mount without delaying page renders.
+ *
+ * @return string Track display text, or an empty string if unavailable.
+ */
+function caverna_radio_live_track() {
+	$stream = wp_parse_url( caverna_radio_stream_url() );
+	if ( empty( $stream['host'] ) || 'radio.cavernaradio.net' !== strtolower( $stream['host'] ) || empty( $stream['path'] ) || '/radio.mp3' !== $stream['path'] ) {
+		return '';
+	}
+
+	$cache_key = 'caverna_radio_live_track';
+	$cached    = get_transient( $cache_key );
+	if ( is_string( $cached ) ) {
+		return $cached;
+	}
+
+	$response = wp_safe_remote_get(
+		'https://radio.cavernaradio.net/status-json.xsl',
+		array(
+			'timeout'             => 3,
+			'redirection'         => 0,
+			'limit_response_size' => 32768,
+		)
+	);
+
+	$track = '';
+	if ( 200 === wp_remote_retrieve_response_code( $response ) ) {
+		$status  = json_decode( wp_remote_retrieve_body( $response ), true );
+		$sources = isset( $status['icestats']['source'] ) ? $status['icestats']['source'] : array();
+		if ( ! is_array( $sources ) ) {
+			$sources = array();
+		} elseif ( isset( $sources['listenurl'] ) ) {
+			$sources = array( $sources );
+		}
+
+		foreach ( $sources as $source ) {
+			if ( ! isset( $source['listenurl'] ) || ! is_string( $source['listenurl'] ) || $stream['path'] !== wp_parse_url( $source['listenurl'], PHP_URL_PATH ) ) {
+				continue;
+			}
+
+			$title  = isset( $source['title'] ) && is_string( $source['title'] ) ? sanitize_text_field( $source['title'] ) : '';
+			$artist = isset( $source['artist'] ) && is_string( $source['artist'] ) ? sanitize_text_field( $source['artist'] ) : '';
+			$track  = $title;
+			if ( $title && $artist && 0 !== stripos( $title, $artist . ' - ' ) && 0 !== stripos( $title, $artist . ' — ' ) ) {
+				$track = $artist . ' — ' . $title;
+			}
+			break;
+		}
+	}
+
+	set_transient( $cache_key, $track, 15 );
+	return $track;
 }
 
 /**
@@ -356,7 +411,9 @@ function caverna_radio_now_playing_data() {
  * @return void
  */
 function caverna_ajax_now_playing() {
-	wp_send_json_success( caverna_radio_now_playing_data() );
+	$data          = caverna_radio_now_playing_data();
+	$data['track'] = caverna_radio_live_track();
+	wp_send_json_success( $data );
 }
 add_action( 'wp_ajax_caverna_now_playing', 'caverna_ajax_now_playing' );
 add_action( 'wp_ajax_nopriv_caverna_now_playing', 'caverna_ajax_now_playing' );
@@ -1235,12 +1292,12 @@ function caverna_radio_tools_page() {
 							<td><input class="regular-text" id="caverna_now_playing_category" name="caverna_now_playing_category" value="<?php echo esc_attr( $now_playing['category'] ); ?>" placeholder="<?php esc_attr_e( 'EN VIVO', 'caverna' ); ?>"></td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="caverna_now_playing_title"><?php esc_html_e( 'Tema / titulo', 'caverna' ); ?></label></th>
-							<td><input class="regular-text" id="caverna_now_playing_title" name="caverna_now_playing_title" value="<?php echo esc_attr( $now_playing['title'] ); ?>" placeholder="<?php esc_attr_e( 'Caverna Radio en vivo', 'caverna' ); ?>"></td>
+						<th scope="row"><label for="caverna_now_playing_title"><?php esc_html_e( 'Título del reproductor', 'caverna' ); ?></label></th>
+						<td><input class="regular-text" id="caverna_now_playing_title" name="caverna_now_playing_title" value="<?php echo esc_attr( $now_playing['title'] ); ?>" placeholder="<?php esc_attr_e( 'Caverna Radio', 'caverna' ); ?>"></td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="caverna_now_playing_program"><?php esc_html_e( 'Programa / detalle', 'caverna' ); ?></label></th>
-							<td><input class="regular-text" id="caverna_now_playing_program" name="caverna_now_playing_program" value="<?php echo esc_attr( $now_playing['program'] ); ?>" placeholder="<?php esc_attr_e( 'Musica online 24/7 desde el sur', 'caverna' ); ?>"></td>
+						<td><input class="regular-text" id="caverna_now_playing_program" name="caverna_now_playing_program" value="<?php echo esc_attr( $now_playing['program'] ); ?>" placeholder="<?php esc_attr_e( 'Música online 24/7 desde el sur', 'caverna' ); ?>"></td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="caverna_now_playing_artwork"><?php esc_html_e( 'Portada URL', 'caverna' ); ?></label></th>

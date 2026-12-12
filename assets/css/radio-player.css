@@ -1,18 +1,27 @@
+@font-face {
+	font-family: "Caverna Doto";
+	src: url("../fonts/doto-latin-900.woff2") format("woff2");
+	font-style: normal;
+	font-weight: 900;
+	font-display: swap;
+}
+
 .caverna-radio-player {
+	--radio-lcd: #ffe600;
+	--radio-accent: #f000b8;
 	position: relative;
 	width: 100%;
 	max-width: 1200px;
 	margin: 2rem auto;
 	padding: 1.25rem;
 	overflow: hidden;
-	border: 1px solid rgba(255, 230, 0, 0.16);
-	border-radius: 8px;
+	border: 1px solid #49263e;
+	border-radius: 12px;
 	background:
-		radial-gradient(circle at 14% 12%, rgba(229, 57, 53, 0.34), transparent 34%),
-		radial-gradient(circle at 92% 12%, rgba(255, 230, 0, 0.12), transparent 28%),
-		linear-gradient(135deg, #050505, #150812 58%, #2b0d0d);
+		radial-gradient(ellipse at 90% 0%, rgba(240, 0, 184, 0.15), transparent 62%),
+		linear-gradient(155deg, #261827, #100c12 60%, #080608);
 	color: #ffffff;
-	box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+	box-shadow: inset 0 1px rgba(255, 255, 255, 0.08), 0 24px 70px rgba(0, 0, 0, 0.35);
 }
 
 .caverna-radio-player::before {
@@ -35,7 +44,15 @@
 	align-items: center;
 }
 
+.caverna-radio-player__info {
+	display: flex;
+	align-items: center;
+	gap: 0.85rem;
+	min-width: 0;
+}
+
 .caverna-radio-player__artwork {
+	flex: 0 0 auto;
 	width: 84px;
 	aspect-ratio: 1;
 	overflow: hidden;
@@ -53,18 +70,26 @@
 
 .caverna-radio-player__meta {
 	min-width: 0;
-	max-width: 680px;
+	flex: 1;
+}
+
+.caverna-radio-player__heading {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.8rem;
+	align-items: center;
+	margin-bottom: 0.6rem;
 }
 
 .caverna-radio-player__badge {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.45rem;
-	margin-bottom: 0.75rem;
-	padding: 0.4rem 0.65rem;
+	padding: 0.25rem 0.5rem;
 	border-radius: 999px;
-	background: #e53935;
-	color: #ffffff;
+	border: 1px solid rgba(240, 0, 184, 0.48);
+	background: #2c1027;
+	color: #ffaceb;
 	font-size: 0.75rem;
 	font-weight: 900;
 	letter-spacing: 0.08em;
@@ -76,20 +101,50 @@
 	width: 0.5rem;
 	height: 0.5rem;
 	border-radius: 999px;
-	background: currentColor;
-	box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.52);
-	animation: caverna-live-pulse 1.8s ease-out infinite;
+	background: var(--radio-accent);
+	box-shadow: 0 0 0.5rem rgba(240, 0, 184, 0.65);
 }
 
 .caverna-radio-player__title {
 	margin: 0;
 	color: #ffffff;
-	font-size: clamp(2rem, 4.6vw, 3.6rem);
+	font-size: clamp(1.1rem, 2.4vw, 1.65rem);
 	font-weight: 900;
-	line-height: 0.95;
-	letter-spacing: 0;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+
+.caverna-radio-player__display {
+	position: relative;
+	overflow: hidden;
+	padding: 0.7rem 0.85rem 0.8rem;
+	border: 1px solid #64602d;
+	border-radius: 6px;
+	background:
+		repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 230, 0, 0.04) 3px 4px),
+		linear-gradient(165deg, #26230e, #100f08);
+	color: var(--radio-lcd);
+	box-shadow: inset 0 2px 10px #080701, 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.caverna-radio-player__display-label {
+	display: block;
+	margin-bottom: 0.35rem;
+	color: #c8bd70;
+	font: 700 0.68rem/1.2 ui-monospace, monospace;
+	letter-spacing: 0.13em;
 	text-transform: uppercase;
-	overflow-wrap: break-word;
+}
+
+.caverna-radio-player__track {
+	margin: 0;
+	color: inherit;
+	font-family: "Caverna Doto", ui-monospace, "Courier New", monospace;
+	font-size: clamp(1.15rem, 2.8vw, 1.9rem);
+	font-weight: 900;
+	line-height: 1.18;
+	text-shadow: 0 0 0.55em rgba(255, 230, 0, 0.35);
+	overflow-wrap: anywhere;
 }
 
 .caverna-radio-player__controls {
@@ -101,18 +156,13 @@
 }
 
 @media screen and (max-width: 41.9375em) {
-	.caverna-radio-player__content {
-		grid-template-columns: auto minmax(0, 1fr);
-	}
-
 	.caverna-radio-player__controls {
-		grid-column: 1 / -1;
 		display: flex;
-		justify-content: space-between;
 	}
 
-	.caverna-radio-player__title {
-		font-size: clamp(1.8rem, 10vw, 3rem);
+	.caverna-radio-player__volume {
+		flex: 1;
+		min-width: 0;
 	}
 }
 
@@ -146,11 +196,11 @@
 	place-items: center;
 	width: 72px;
 	height: 72px;
-	border: 0;
-	border-radius: 999px;
-	background: #ffffff;
-	color: #111111;
-	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.36);
+	border: 1px solid #73516c;
+	border-radius: 13px;
+	background: linear-gradient(#452d45, #221725);
+	color: var(--radio-lcd);
+	box-shadow: inset 0 1px rgba(255, 255, 255, 0.15), 0 4px 0 #0a060a;
 	cursor: pointer;
 	font-size: 1.8rem;
 	font-weight: 900;
@@ -160,12 +210,17 @@
 
 .caverna-radio-player__button:hover,
 .caverna-radio-player__button:focus-visible {
-	transform: scale(1.05);
+	border-color: var(--radio-lcd);
+}
+
+.caverna-radio-player__button:focus-visible {
+	outline: 2px solid var(--radio-lcd);
+	outline-offset: 3px;
 }
 
 .caverna-radio-player__volume {
 	display: grid;
-	grid-template-columns: auto minmax(120px, 1fr) auto;
+	grid-template-columns: auto minmax(32px, 1fr) auto;
 	gap: 0.6rem;
 	align-items: center;
 	max-width: 320px;
@@ -177,7 +232,8 @@
 
 .caverna-radio-player__volume-range {
 	width: 100%;
-	accent-color: #e53935;
+	min-width: 0;
+	accent-color: var(--radio-accent);
 	cursor: pointer;
 }
 
@@ -222,9 +278,10 @@
 }
 
 .caverna-radio-player.is-playing .caverna-radio-player__button {
-	background: #e53935;
+	border-color: var(--radio-accent);
+	background: linear-gradient(#63164f, #351229);
 	color: #ffffff;
-	box-shadow: 0 18px 46px rgba(229, 57, 53, 0.32);
+	box-shadow: inset 0 1px rgba(255, 255, 255, 0.15), 0 4px 0 #0a060a, 0 0 1rem rgba(240, 0, 184, 0.2);
 }
 
 .caverna-radio-player.is-loading .caverna-radio-player__button {
@@ -234,20 +291,6 @@
 
 .caverna-radio-player.has-error .caverna-radio-player__status {
 	color: #ff8a80;
-}
-
-@keyframes caverna-live-pulse {
-	0% {
-		box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.52);
-	}
-
-	70% {
-		box-shadow: 0 0 0 9px rgba(255, 255, 255, 0);
-	}
-
-	100% {
-		box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
-	}
 }
 
 @keyframes caverna-radio-spin {
@@ -262,8 +305,8 @@
 	}
 
 	.caverna-radio-player__content {
-		grid-template-columns: auto minmax(0, 1fr) minmax(220px, 320px);
-		gap: clamp(1.5rem, 5vw, 4rem);
+		grid-template-columns: minmax(0, 1fr) minmax(170px, 240px);
+		gap: clamp(1rem, 4vw, 2.5rem);
 	}
 
 	.caverna-radio-player__button {
@@ -278,11 +321,12 @@
 	right: 1rem;
 	bottom: 1rem;
 	z-index: 999;
-	width: min(560px, calc(100vw - 2rem));
+	width: min(560px, calc(100% - 2rem));
 	margin: 0;
 	padding: 1rem 2.6rem 1rem 1rem;
 	border-color: rgba(240, 0, 184, 0.42);
 	opacity: 0;
+	visibility: hidden;
 	pointer-events: none;
 	transform: translateY(1rem);
 	box-shadow: 0 22px 60px rgba(0, 0, 0, 0.56);
@@ -291,12 +335,13 @@
 
 .caverna-radio-player--fixed.is-visible {
 	opacity: 1;
+	visibility: visible;
 	pointer-events: auto;
 	transform: translateY(0);
 }
 
 .caverna-radio-player--fixed .caverna-radio-player__content {
-	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 0.85rem;
 }
 
@@ -372,6 +417,7 @@
 	background: transparent;
 	box-shadow: none;
 	opacity: 1;
+	visibility: visible;
 	pointer-events: auto;
 	transform: translateY(0);
 }
@@ -395,8 +441,7 @@
 }
 
 .caverna-radio-player--fixed .caverna-radio-player__badge {
-	margin-bottom: 0.35rem;
-	padding: 0.3rem 0.55rem;
+	padding: 0.15rem 0.45rem;
 	font-size: 0.68rem;
 }
 
@@ -414,8 +459,15 @@
 }
 
 .caverna-radio-player--fixed .caverna-radio-player__title {
-	font-size: clamp(1rem, 2.4vw, 1.45rem);
-	line-height: 1;
+	font-size: 0.95rem;
+}
+
+.caverna-radio-player--fixed .caverna-radio-player__display {
+	padding: 0.45rem 0.6rem 0.5rem;
+}
+
+.caverna-radio-player--fixed .caverna-radio-player__track {
+	font-size: clamp(1rem, 2.5vw, 1.3rem);
 }
 
 .caverna-radio-player--fixed .caverna-radio-player__subtitle,
@@ -439,7 +491,7 @@
 	.caverna-radio-player--fixed {
 		right: 0.75rem;
 		bottom: 0.75rem;
-		width: calc(100vw - 1.5rem);
+		width: calc(100% - 1.5rem);
 		padding: 0.85rem 2.5rem 0.85rem 0.85rem;
 		transform: translateY(1rem);
 	}
@@ -455,7 +507,6 @@
 	}
 
 	.caverna-radio-player--fixed .caverna-radio-player__content {
-		grid-template-columns: auto minmax(0, 1fr) auto;
 		gap: 0.65rem;
 	}
 
@@ -466,13 +517,15 @@
 	.caverna-radio-player--fixed .caverna-radio-player__badge {
 		display: none;
 	}
+}
 
-	.caverna-radio-player--fixed .caverna-radio-player__volume {
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		max-width: 100%;
+@media (prefers-reduced-motion: reduce) {
+	.caverna-radio-player__button,
+	.caverna-radio-player--fixed {
+		transition: none;
 	}
 
-	.caverna-radio-player--fixed .caverna-radio-player__controls {
-		display: contents;
+	.caverna-radio-player.is-loading .caverna-radio-player__icon {
+		animation: none;
 	}
 }

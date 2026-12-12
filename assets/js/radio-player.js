@@ -2,6 +2,7 @@
 	'use strict';
 
 	var nowPlayingTimer = null;
+	var latestNowPlaying = null;
 	var masterAudio = null;
 	var masterReady = false;
 	var playerState = 'paused';
@@ -18,12 +19,32 @@
 
 		players.forEach(function (player) {
 			var title = player.querySelector('[data-radio-title]');
+			var track = player.querySelector('[data-radio-track]');
 			var program = player.querySelector('[data-radio-program]');
 			var category = player.querySelector('[data-radio-category]');
 			var artwork = player.querySelector('[data-radio-artwork]');
 
 			if (title && data.title) {
 				title.textContent = data.title;
+			}
+
+			if (track && typeof data.track === 'string') {
+				var trackText = data.track || track.dataset.radioTrackEmpty;
+
+				if (track.textContent !== trackText) {
+					if (track.getAnimations) {
+						track.getAnimations().forEach(function (animation) {
+							animation.cancel();
+						});
+					}
+					track.textContent = trackText;
+					if (data.track && track.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+						track.animate([
+							{ opacity: 0.55, transform: 'translateY(0.18em)' },
+							{ opacity: 1, transform: 'translateY(0)' },
+						], { duration: 420, easing: 'ease-out' });
+					}
+				}
 			}
 
 			if (program && data.program) {
@@ -35,11 +56,22 @@
 			}
 
 			if (artwork) {
+				var artworkImage = artwork.querySelector('img');
 				if (data.artwork) {
-					artwork.innerHTML = '<img src="' + data.artwork + '" alt="" loading="lazy">';
+					if (!artworkImage) {
+						artworkImage = document.createElement('img');
+						artworkImage.alt = '';
+						artworkImage.loading = 'lazy';
+						artwork.appendChild(artworkImage);
+					}
+					if (artworkImage.getAttribute('src') !== data.artwork) {
+						artworkImage.src = data.artwork;
+					}
 					artwork.hidden = false;
 				} else {
-					artwork.innerHTML = '';
+					if (artworkImage) {
+						artworkImage.remove();
+					}
 					artwork.hidden = true;
 				}
 			}
@@ -57,7 +89,8 @@
 			return response.json();
 		}).then(function (payload) {
 			if (payload && payload.success) {
-				updateNowPlaying(payload.data);
+				latestNowPlaying = payload.data;
+				updateNowPlaying(latestNowPlaying);
 			}
 		}).catch(function () {
 			return;
@@ -84,6 +117,9 @@
 				storedVolume = null;
 			}
 
+			if (storedVolume === null) {
+				return 80;
+			}
 			storedVolume = Number(storedVolume);
 
 			if (Number.isNaN(storedVolume)) {
@@ -207,6 +243,11 @@
 				fixedCollapsed = false;
 			}
 
+			var fixedTrack = fixedPlayer.querySelector('[data-radio-track]');
+			if (fixedTrack) {
+				fixedTrack.setAttribute('aria-live', shouldShow && !fixedCollapsed && !mainPlayers.length ? 'polite' : 'off');
+			}
+
 			fixedPlayer.classList.toggle('is-visible', shouldShow && !fixedCollapsed);
 			fixedPlayer.classList.toggle('is-bubble-visible', shouldShowBubble);
 			document.body.classList.toggle('caverna-fixed-player-visible', shouldShow);
@@ -323,13 +364,13 @@
 			document.addEventListener('caverna:page-load', updateFixedVisibility);
 		}
 
-		if (window.cavernaRadio && window.cavernaRadio.nowPlaying) {
-			updateNowPlaying(window.cavernaRadio.nowPlaying);
+		if (latestNowPlaying || (window.cavernaRadio && window.cavernaRadio.nowPlaying)) {
+			updateNowPlaying(latestNowPlaying || window.cavernaRadio.nowPlaying);
 		}
 
 		if (!nowPlayingTimer) {
 			refreshNowPlaying();
-			nowPlayingTimer = window.setInterval(refreshNowPlaying, 30000);
+			nowPlayingTimer = window.setInterval(refreshNowPlaying, 20000);
 		}
 	}
 

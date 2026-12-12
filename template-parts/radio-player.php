@@ -24,19 +24,27 @@ $is_fixed   = false !== strpos( $class_name, 'caverna-radio-player--fixed' );
 	<?php endif; ?>
 
 	<div class="caverna-radio-player__content">
-		<div class="caverna-radio-player__artwork" data-radio-artwork <?php echo empty( $now['artwork'] ) ? 'hidden' : ''; ?>>
-			<?php if ( ! empty( $now['artwork'] ) ) : ?>
-				<img src="<?php echo esc_url( $now['artwork'] ); ?>" alt="" loading="lazy">
-			<?php endif; ?>
-		</div>
-		<div class="caverna-radio-player__meta">
-			<span class="caverna-radio-player__badge" data-radio-category><?php echo esc_html( $now['category'] ); ?></span>
-			<h2 class="caverna-radio-player__title" data-radio-title><?php echo esc_html( $now['title'] ); ?></h2>
-			<p class="caverna-radio-player__subtitle" data-radio-program><?php echo esc_html( $now['program'] ); ?></p>
-			<p class="caverna-radio-player__status" aria-live="polite"><?php esc_html_e( 'Pausado', 'caverna' ); ?></p>
-			<?php if ( $radio_page instanceof WP_Post ) : ?>
-				<a class="caverna-radio-player__link" href="<?php echo esc_url( get_permalink( $radio_page ) ); ?>"><?php esc_html_e( 'Ir a la radio', 'caverna' ); ?></a>
-			<?php endif; ?>
+		<div class="caverna-radio-player__info">
+			<div class="caverna-radio-player__artwork" data-radio-artwork <?php echo empty( $now['artwork'] ) ? 'hidden' : ''; ?>>
+				<?php if ( ! empty( $now['artwork'] ) ) : ?>
+					<img src="<?php echo esc_url( $now['artwork'] ); ?>" alt="" loading="lazy">
+				<?php endif; ?>
+			</div>
+			<div class="caverna-radio-player__meta">
+				<div class="caverna-radio-player__heading">
+					<h2 class="caverna-radio-player__title" data-radio-title><?php echo esc_html( $now['title'] ); ?></h2>
+					<span class="caverna-radio-player__badge" data-radio-category><?php echo esc_html( $now['category'] ); ?></span>
+				</div>
+				<div class="caverna-radio-player__display">
+					<span class="caverna-radio-player__display-label"><?php esc_html_e( 'Sonando ahora', 'caverna' ); ?></span>
+					<p class="caverna-radio-player__track" data-radio-track data-radio-track-empty="<?php esc_attr_e( 'Título no disponible', 'caverna' ); ?>" role="status" aria-live="<?php echo $is_fixed ? 'off' : 'polite'; ?>"><?php esc_html_e( 'Título no disponible', 'caverna' ); ?></p>
+				</div>
+				<p class="caverna-radio-player__subtitle" data-radio-program><?php echo esc_html( $now['program'] ); ?></p>
+				<p class="caverna-radio-player__status" aria-live="polite"><?php esc_html_e( 'Pausado', 'caverna' ); ?></p>
+				<?php if ( ! $is_fixed && $radio_page instanceof WP_Post && ! is_page( 'radio' ) ) : ?>
+					<a class="caverna-radio-player__link" href="<?php echo esc_url( get_permalink( $radio_page ) ); ?>"><?php esc_html_e( 'Ir a la radio', 'caverna' ); ?></a>
+				<?php endif; ?>
+			</div>
 		</div>
 
 		<div class="caverna-radio-player__controls">
