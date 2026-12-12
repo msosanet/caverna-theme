@@ -9,6 +9,49 @@
 	var volumeStorageKey = 'cavernaRadioVolume';
 	var visibilityReady = false;
 	var fixedCollapsed = false;
+	var trackObserver = window.ResizeObserver ? new window.ResizeObserver(function (entries) {
+		entries.forEach(function (entry) {
+			sizeTrack(entry.target.closest('[data-radio-track]'));
+		});
+	}) : null;
+
+	function sizeTrack(track) {
+		var text = track && track.querySelector('.caverna-radio-player__track-text');
+		if (!text || !track.clientWidth) {
+			return;
+		}
+
+		var distance = text.offsetWidth - track.clientWidth;
+		var overflows = distance > 1;
+		track.classList.toggle('has-track-overflow', overflows);
+		if (overflows) {
+			track.tabIndex = 0;
+			track.style.setProperty('--radio-track-distance', -distance + 'px');
+			track.style.setProperty('--radio-track-duration', Math.max(4, distance / 24 + 2) + 's');
+		} else {
+			track.removeAttribute('tabindex');
+		}
+	}
+
+	function measureTracks() {
+		document.querySelectorAll('[data-radio-track]').forEach(sizeTrack);
+	}
+
+	function observeTracks() {
+		if (!trackObserver) {
+			measureTracks();
+			return;
+		}
+
+		trackObserver.disconnect();
+		document.querySelectorAll('[data-radio-track]').forEach(function (track) {
+			var text = track.querySelector('.caverna-radio-player__track-text');
+			if (text) {
+				trackObserver.observe(track);
+				trackObserver.observe(text);
+			}
+		});
+	}
 
 	function updateNowPlaying(data) {
 		var players = document.querySelectorAll('.caverna-radio-player');
@@ -29,15 +72,20 @@
 			}
 
 			if (track && typeof data.track === 'string') {
+				var text = track.querySelector('.caverna-radio-player__track-text') || track;
 				var trackText = data.track || track.dataset.radioTrackEmpty;
 
-				if (track.textContent !== trackText) {
+				if (text.textContent !== trackText) {
 					if (track.getAnimations) {
 						track.getAnimations().forEach(function (animation) {
 							animation.cancel();
 						});
 					}
-					track.textContent = trackText;
+					track.classList.remove('has-track-overflow');
+					track.scrollLeft = 0;
+					text.textContent = trackText;
+					track.title = trackText;
+					sizeTrack(track);
 					if (data.track && track.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 						track.animate([
 							{ opacity: 0.55, transform: 'translateY(0.18em)' },
@@ -251,6 +299,9 @@
 			fixedPlayer.classList.toggle('is-visible', shouldShow && !fixedCollapsed);
 			fixedPlayer.classList.toggle('is-bubble-visible', shouldShowBubble);
 			document.body.classList.toggle('caverna-fixed-player-visible', shouldShow);
+			if (!trackObserver && shouldShow && !fixedCollapsed) {
+				sizeTrack(fixedTrack);
+			}
 		}
 
 		function bindMasterAudio() {
@@ -370,11 +421,18 @@
 			window.addEventListener('scroll', updateFixedVisibility, { passive: true });
 			window.addEventListener('resize', updateFixedVisibility);
 			document.addEventListener('caverna:page-load', updateFixedVisibility);
+			if (!trackObserver) {
+				window.addEventListener('resize', measureTracks);
+				if (document.fonts) {
+					document.fonts.ready.then(measureTracks);
+				}
+			}
 		}
 
 		if (latestNowPlaying || (window.cavernaRadio && window.cavernaRadio.nowPlaying)) {
 			updateNowPlaying(latestNowPlaying || window.cavernaRadio.nowPlaying);
 		}
+		observeTracks();
 
 		if (!nowPlayingTimer) {
 			refreshNowPlaying();

@@ -38,7 +38,7 @@ $is_fixed   = false !== strpos( $class_name, 'caverna-radio-player--fixed' );
 				</div>
 				<div class="caverna-radio-player__display">
 					<span class="caverna-radio-player__display-label"><?php esc_html_e( 'Sonando ahora', 'caverna' ); ?></span>
-					<p class="caverna-radio-player__track" data-radio-track data-radio-track-empty="<?php esc_attr_e( 'Título no disponible', 'caverna' ); ?>" role="status" aria-live="<?php echo $is_fixed ? 'off' : 'polite'; ?>"><?php esc_html_e( 'Título no disponible', 'caverna' ); ?></p>
+					<p class="caverna-radio-player__track" data-radio-track data-radio-track-empty="<?php esc_attr_e( 'Título no disponible', 'caverna' ); ?>" role="status" aria-live="<?php echo $is_fixed ? 'off' : 'polite'; ?>"><span class="caverna-radio-player__track-text" dir="auto"><?php esc_html_e( 'Título no disponible', 'caverna' ); ?></span></p>
 				</div>
 				<p class="caverna-radio-player__subtitle" data-radio-program><?php echo esc_html( $now['program'] ); ?></p>
 				<p class="caverna-radio-player__status" aria-live="polite"><?php esc_html_e( 'Pausado', 'caverna' ); ?></p>
