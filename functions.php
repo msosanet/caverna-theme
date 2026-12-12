@@ -183,6 +183,7 @@ function caverna_scripts() {
 	wp_style_add_data( 'caverna-style', 'rtl', 'replace' );
 
 	wp_enqueue_style( 'caverna-radio-player', get_template_directory_uri() . '/assets/css/radio-player.css', array( 'caverna-style' ), (string) filemtime( get_template_directory() . '/assets/css/radio-player.css' ) );
+	wp_enqueue_style( 'caverna-home-categories', get_template_directory_uri() . '/assets/css/home-categories.css', array( 'caverna-style' ), (string) filemtime( get_template_directory() . '/assets/css/home-categories.css' ) );
 
 	wp_enqueue_script( 'caverna-navigation', get_template_directory_uri() . '/js/navigation.js', array(), _S_VERSION, true );
 	wp_enqueue_script( 'caverna-radio-player', get_template_directory_uri() . '/assets/js/radio-player.js', array(), (string) filemtime( get_template_directory() . '/assets/js/radio-player.js' ), true );

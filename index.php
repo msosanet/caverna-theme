@@ -20,6 +20,29 @@ get_header();
 		<?php
 		caverna_radio_player( array( 'class_name' => 'caverna-radio-player--home' ) );
 
+		$home_categories = array();
+		if ( is_home() || is_front_page() ) {
+			foreach ( array( 'radio-caverna', 'cine-chill', 'enlace-cannabico', 'editoriales' ) as $category_slug ) {
+				$category = get_category_by_slug( $category_slug );
+				if ( $category && $category->count ) {
+					$home_categories[] = $category;
+				}
+			}
+		}
+
+		if ( $home_categories ) :
+			?>
+			<nav class="home-category-nav content-layout" aria-label="<?php esc_attr_e( 'Categorías de la portada', 'caverna' ); ?>">
+				<p><?php esc_html_e( 'Categorías', 'caverna' ); ?></p>
+				<ul>
+					<?php foreach ( $home_categories as $category ) : ?>
+						<li><a href="#categoria-<?php echo esc_attr( $category->slug ); ?>"><?php echo esc_html( wp_specialchars_decode( $category->name, ENT_QUOTES ) ); ?></a></li>
+					<?php endforeach; ?>
+				</ul>
+			</nav>
+			<?php
+		endif;
+
 		$principal_term = get_category_by_slug( 'principal' );
 		if ( ! $principal_term ) {
 			$principal_term = get_term_by( 'name', 'Principal', 'category' );
@@ -99,6 +122,17 @@ get_header();
 		endif;
 
 		wp_reset_postdata();
+
+		if ( $home_categories ) {
+			get_template_part(
+				'template-parts/home-categories',
+				null,
+				array(
+					'categories'   => $home_categories,
+					'featured_ids' => $featured_ids,
+				)
+			);
+		}
 
 		$paged = max( 1, (int) get_query_var( 'paged' ) );
 		$latest_query = new WP_Query(
@@ -224,62 +258,7 @@ get_header();
 			<?php get_sidebar(); ?>
 		</div>
 
-		<?php
-		wp_reset_postdata();
-		$home_sections = array(
-			array(
-				'slug'  => 'cannabis',
-				'label' => __( 'Cannabis', 'caverna' ),
-			),
-			array(
-				'slug'  => 'cultura',
-				'label' => __( 'Cultura', 'caverna' ),
-			),
-			array(
-				'slug'  => 'podcasts',
-				'label' => __( 'Podcasts', 'caverna' ),
-			),
-		);
-
-		foreach ( $home_sections as $home_section ) :
-			$section_term = get_category_by_slug( $home_section['slug'] );
-
-			if ( ! $section_term ) {
-				continue;
-			}
-
-			$section_query = new WP_Query(
-				array(
-					'post_type'           => 'post',
-					'posts_per_page'      => 3,
-					'cat'                 => (int) $section_term->term_id,
-					'post__not_in'        => $featured_ids,
-					'ignore_sticky_posts' => 1,
-				)
-			);
-
-			if ( ! $section_query->have_posts() ) {
-				continue;
-			}
-			?>
-			<section class="home-section content-layout">
-				<div class="home-section__header">
-					<h2 class="section-title"><?php echo esc_html( $home_section['label'] ); ?></h2>
-					<a class="read-more-link" href="<?php echo esc_url( get_category_link( $section_term ) ); ?>"><?php esc_html_e( 'Ver seccion', 'caverna' ); ?></a>
-				</div>
-				<div class="secondary-grid">
-					<?php
-					while ( $section_query->have_posts() ) :
-						$section_query->the_post();
-						get_template_part( 'template-parts/content', 'secondary' );
-					endwhile;
-					wp_reset_postdata();
-					?>
-				</div>
-			</section>
-			<?php
-		endforeach;
-		?>
+		<?php wp_reset_postdata(); ?>
 
 	</main><!-- #main -->
 
