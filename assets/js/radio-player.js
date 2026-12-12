@@ -341,15 +341,23 @@
 
 			if (collapseButton) {
 				collapseButton.addEventListener('click', function () {
+					var moveFocus = document.activeElement === collapseButton;
 					fixedCollapsed = true;
 					updateFixedVisibility();
+					if (moveFocus && expandButton) {
+						expandButton.focus({ preventScroll: true });
+					}
 				});
 			}
 
 			if (expandButton) {
 				expandButton.addEventListener('click', function () {
+					var moveFocus = document.activeElement === expandButton;
 					fixedCollapsed = false;
 					updateFixedVisibility();
+					if (moveFocus && collapseButton) {
+						collapseButton.focus({ preventScroll: true });
+					}
 				});
 			}
 		});
