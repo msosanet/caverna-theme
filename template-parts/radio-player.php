@@ -36,9 +36,18 @@ $is_fixed   = false !== strpos( $class_name, 'caverna-radio-player--fixed' );
 					<h2 class="caverna-radio-player__title" data-radio-title><?php echo esc_html( $now['title'] ); ?></h2>
 					<span class="caverna-radio-player__badge" data-radio-category><?php echo esc_html( $now['category'] ); ?></span>
 				</div>
-				<div class="caverna-radio-player__display">
-					<span class="caverna-radio-player__display-label"><?php esc_html_e( 'Sonando ahora', 'caverna' ); ?></span>
-					<p class="caverna-radio-player__track" data-radio-track data-radio-track-empty="<?php esc_attr_e( 'Título no disponible', 'caverna' ); ?>" role="status" aria-live="<?php echo $is_fixed ? 'off' : 'polite'; ?>"><span class="caverna-radio-player__track-text" dir="auto"><?php esc_html_e( 'Título no disponible', 'caverna' ); ?></span></p>
+				<div class="caverna-sponsor-anchor" data-sponsor-anchor>
+					<div class="caverna-radio-player__display">
+						<span class="caverna-radio-player__display-label"><?php esc_html_e( 'Sonando ahora', 'caverna' ); ?></span>
+						<p class="caverna-radio-player__track" data-radio-track data-radio-track-empty="<?php esc_attr_e( 'Título no disponible', 'caverna' ); ?>" role="status" aria-live="<?php echo $is_fixed ? 'off' : 'polite'; ?>"><span class="caverna-radio-player__track-text" dir="auto"><?php esc_html_e( 'Título no disponible', 'caverna' ); ?></span></p>
+					</div>
+					<aside class="caverna-sponsor-popup" data-sponsor-popup aria-label="<?php esc_attr_e( 'Publicidad', 'caverna' ); ?>" hidden>
+						<div class="caverna-sponsor-popup__header">
+							<span><?php esc_html_e( 'Publicidad', 'caverna' ); ?></span>
+							<button type="button" data-sponsor-dismiss aria-label="<?php esc_attr_e( 'Cerrar publicidad', 'caverna' ); ?>"><span aria-hidden="true">×</span></button>
+						</div>
+						<a class="caverna-sponsor-popup__creative" rel="sponsored"><img alt="" decoding="async"></a>
+					</aside>
 				</div>
 				<p class="caverna-radio-player__subtitle" data-radio-program><?php echo esc_html( $now['program'] ); ?></p>
 				<p class="caverna-radio-player__status" aria-live="polite"><?php esc_html_e( 'Pausado', 'caverna' ); ?></p>

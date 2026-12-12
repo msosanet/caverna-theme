@@ -1,6 +1,27 @@
 (function () {
 	'use strict';
 
+	function updateMediaPreview(button, target, attachment) {
+		var preview = document.getElementById(button.dataset.cavernaMediaPreview);
+		if (!preview) {
+			target.value = attachment ? attachment.url : '';
+			return;
+		}
+
+		var remove = document.querySelector('[data-caverna-media-remove="' + target.id + '"]');
+		target.value = attachment ? attachment.id : '';
+		if (attachment) {
+			var thumbnail = attachment.sizes && attachment.sizes.thumbnail;
+			preview.src = thumbnail ? thumbnail.url : attachment.url;
+		} else {
+			preview.removeAttribute('src');
+		}
+		preview.hidden = !attachment;
+		if (remove) {
+			remove.disabled = !attachment;
+		}
+	}
+
 	function bindMediaButtons() {
 		document.querySelectorAll('[data-caverna-media-target]').forEach(function (button) {
 			button.addEventListener('click', function () {
@@ -14,15 +35,30 @@
 				frame = window.wp.media({
 					title: 'Elegir imagen',
 					button: { text: 'Usar imagen' },
+					library: { type: 'image' },
 					multiple: false,
 				});
 
 				frame.on('select', function () {
-					var attachment = frame.state().get('selection').first().toJSON();
-					target.value = attachment.url || '';
+					var attachment = frame.state().get('selection').first();
+					if (attachment) {
+						updateMediaPreview(button, target, attachment.toJSON());
+					}
 				});
 
 				frame.open();
+			});
+		});
+		document.querySelectorAll('[data-caverna-media-remove]').forEach(function (button) {
+			button.addEventListener('click', function () {
+				var target = document.getElementById(button.dataset.cavernaMediaRemove);
+				if (target) {
+					updateMediaPreview(button, target, null);
+					var picker = document.querySelector('[data-caverna-media-target="' + target.id + '"]');
+					if (picker) {
+						picker.focus();
+					}
+				}
 			});
 		});
 	}

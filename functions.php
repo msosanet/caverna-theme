@@ -1258,12 +1258,13 @@ add_action( 'admin_post_caverna_save_radio_tools', 'caverna_save_radio_tools' );
  * @return void
  */
 function caverna_radio_tools_admin_assets( $hook ) {
-	if ( 'toplevel_page_caverna-radio-tools' !== $hook ) {
+	$screen = get_current_screen();
+	if ( 'toplevel_page_caverna-radio-tools' !== $hook && ( ! $screen || 'caverna_sponsor' !== $screen->post_type || ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) ) {
 		return;
 	}
 
 	wp_enqueue_media();
-	wp_enqueue_script( 'caverna-radio-tools-admin', get_template_directory_uri() . '/assets/js/radio-tools-admin.js', array(), _S_VERSION, true );
+	wp_enqueue_script( 'caverna-radio-tools-admin', get_template_directory_uri() . '/assets/js/radio-tools-admin.js', array(), (string) filemtime( get_template_directory() . '/assets/js/radio-tools-admin.js' ), true );
 }
 add_action( 'admin_enqueue_scripts', 'caverna_radio_tools_admin_assets' );
 
@@ -2094,6 +2095,8 @@ require get_template_directory() . '/inc/template-functions.php';
  * Customizer additions.
  */
 require get_template_directory() . '/inc/customizer.php';
+
+require get_template_directory() . '/inc/sponsors.php';
 
 /**
  * Load Jetpack compatibility file.

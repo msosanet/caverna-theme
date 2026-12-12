@@ -159,7 +159,7 @@ get_header();
 							if ( 0 === $latest_count % 5 ) :
 								$inline_ad     = get_theme_mod( 'caverna_home_inline_ad', '' );
 								$inline_ad_own = get_theme_mod( 'caverna_home_inline_ad_own', '' );
-								$inline_pick   = caverna_pick_ad( $inline_ad, $inline_ad_own );
+								$inline_pick   = caverna_pick_ad( $inline_ad, caverna_sponsor_slot( 'horizontal', $inline_ad_own ) );
 								if ( empty( $inline_pick ) ) {
 									$inline_pick = caverna_default_ad( 'horizontal' );
 								}
@@ -201,7 +201,7 @@ get_header();
 				<?php
 				$inline_ad     = get_theme_mod( 'caverna_home_inline_ad', '' );
 				$inline_ad_own = get_theme_mod( 'caverna_home_inline_ad_own', '' );
-				$inline_pick   = caverna_pick_ad( $inline_ad, $inline_ad_own );
+				$inline_pick   = caverna_pick_ad( $inline_ad, caverna_sponsor_slot( 'horizontal', $inline_ad_own ) );
 				if ( ! empty( $inline_pick ) ) :
 					?>
 					<section class="home-ad">

@@ -13,7 +13,7 @@
 	<?php
 	$sidebar_ad = get_theme_mod( 'caverna_sidebar_ad', '' );
 	$sidebar_ad_own = get_theme_mod( 'caverna_sidebar_ad_own', '' );
-	$sidebar_pick   = caverna_pick_ad( $sidebar_ad, $sidebar_ad_own );
+	$sidebar_pick   = caverna_pick_ad( $sidebar_ad, caverna_sponsor_slot( 'vertical', $sidebar_ad_own ) );
 	if ( empty( $sidebar_pick ) ) {
 		$sidebar_pick = caverna_default_ad( 'vertical' );
 	}
