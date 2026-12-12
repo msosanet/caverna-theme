@@ -67,6 +67,8 @@ get_header();
 			$featured_ids = array_merge( $featured_ids, wp_list_pluck( $principal_query->posts, 'ID' ) );
 		}
 
+		caverna_radio_player( array( 'class_name' => 'caverna-radio-player--home' ) );
+
 		if ( $home_categories ) {
 			get_template_part(
 				'template-parts/home-categories',
@@ -77,8 +79,6 @@ get_header();
 				)
 			);
 		}
-
-		caverna_radio_player( array( 'class_name' => 'caverna-radio-player--home' ) );
 
 		if ( $secondary_query && $secondary_query->have_posts() ) :
 			?>
