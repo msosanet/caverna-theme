@@ -179,13 +179,14 @@ add_action( 'widgets_init', 'caverna_widgets_init' );
  * Enqueue scripts and styles.
  */
 function caverna_scripts() {
-	wp_enqueue_style( 'caverna-style', get_stylesheet_uri(), array(), _S_VERSION );
+	wp_enqueue_style( 'caverna-style', get_stylesheet_uri(), array(), (string) filemtime( get_stylesheet_directory() . '/style.css' ) );
 	wp_style_add_data( 'caverna-style', 'rtl', 'replace' );
 
 	wp_enqueue_style( 'caverna-radio-player', get_template_directory_uri() . '/assets/css/radio-player.css', array( 'caverna-style' ), (string) filemtime( get_template_directory() . '/assets/css/radio-player.css' ) );
 	wp_enqueue_style( 'caverna-home-categories', get_template_directory_uri() . '/assets/css/home-categories.css', array( 'caverna-style' ), (string) filemtime( get_template_directory() . '/assets/css/home-categories.css' ) );
+	wp_enqueue_style( 'caverna-mobile-menu', get_template_directory_uri() . '/assets/css/mobile-menu.css', array( 'caverna-style' ), (string) filemtime( get_template_directory() . '/assets/css/mobile-menu.css' ) );
 
-	wp_enqueue_script( 'caverna-navigation', get_template_directory_uri() . '/js/navigation.js', array(), _S_VERSION, true );
+	wp_enqueue_script( 'caverna-navigation', get_template_directory_uri() . '/js/navigation.js', array(), (string) filemtime( get_template_directory() . '/js/navigation.js' ), true );
 	wp_enqueue_script( 'caverna-radio-player', get_template_directory_uri() . '/assets/js/radio-player.js', array(), (string) filemtime( get_template_directory() . '/assets/js/radio-player.js' ), true );
 	wp_localize_script(
 		'caverna-radio-player',
@@ -2027,7 +2028,7 @@ function caverna_clean_primary_menu_items( $items, $args ) {
 		$path = trim( (string) wp_parse_url( $item->url, PHP_URL_PATH ), '/' );
 		if ( 'radio' === basename( $path ) ) {
 			$has_radio = true;
-			break;
+			$item->classes[] = 'menu-item-radio';
 		}
 	}
 
@@ -2066,7 +2067,7 @@ function caverna_primary_menu_fallback() {
 	?>
 	<ul id="primary-menu" class="menu">
 		<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Inicio', 'caverna' ); ?></a></li>
-		<li><a href="<?php echo esc_url( caverna_page_url( 'radio' ) ); ?>"><?php esc_html_e( 'Radio', 'caverna' ); ?></a></li>
+		<li class="menu-item-radio"><a href="<?php echo esc_url( caverna_page_url( 'radio' ) ); ?>"><?php esc_html_e( 'Radio', 'caverna' ); ?></a></li>
 		<li><a href="<?php echo esc_url( caverna_page_url( 'sobre-nosotros' ) ); ?>"><?php esc_html_e( 'Sobre nosotros', 'caverna' ); ?></a></li>
 		<li><a href="<?php echo esc_url( caverna_advertising_url() ); ?>"><?php esc_html_e( 'Publicite', 'caverna' ); ?></a></li>
 		<li><a href="<?php echo esc_url( caverna_page_url( 'contacto' ) ); ?>"><?php esc_html_e( 'Contacto', 'caverna' ); ?></a></li>

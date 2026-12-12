@@ -48,19 +48,29 @@
 				<?php endif; ?>
 			</div><!-- .site-branding -->
 
-			<nav id="site-navigation" class="main-navigation">
-				<button class="menu-toggle" aria-controls="primary-menu" aria-expanded="false"><?php esc_html_e( 'Menu', 'caverna' ); ?></button>
-				<?php
-				wp_nav_menu(
-					array(
-						'theme_location' => 'menu-1',
-						'menu_id'        => 'primary-menu',
-						'fallback_cb'    => 'caverna_primary_menu_fallback',
-					)
-				);
-				?>
-			</nav><!-- #site-navigation -->
-			<?php caverna_social_links_markup( 'header-social-links' ); ?>
+			<button id="caverna-menu-toggle" class="menu-toggle" type="button" aria-controls="caverna-menu-panel" aria-expanded="false">
+				<span class="menu-toggle__icon" aria-hidden="true"></span>
+				<span class="menu-toggle__open"><?php esc_html_e( 'Menú', 'caverna' ); ?></span>
+				<span class="menu-toggle__close"><?php esc_html_e( 'Cerrar', 'caverna' ); ?></span>
+			</button>
+			<div id="caverna-menu-panel" class="site-header-navigation">
+				<nav id="site-navigation" class="main-navigation" aria-label="<?php esc_attr_e( 'Navegación principal', 'caverna' ); ?>">
+					<?php
+					wp_nav_menu(
+						array(
+							'theme_location' => 'menu-1',
+							'menu_id'        => 'primary-menu',
+							'container'      => false,
+							'fallback_cb'    => 'caverna_primary_menu_fallback',
+						)
+					);
+					?>
+				</nav>
+				<div class="mobile-menu-search">
+					<?php get_search_form(); ?>
+				</div>
+				<?php caverna_social_links_markup( 'header-social-links' ); ?>
+			</div>
 		</div>
 
 		<?php

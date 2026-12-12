@@ -1,0 +1,221 @@
+.site-header-navigation {
+	display: contents;
+}
+
+.site-header .menu-toggle,
+.mobile-menu-search {
+	display: none;
+}
+
+@media screen and (max-width: 47.9375em) {
+	.site-header {
+		background: linear-gradient(115deg, #180b18, #080509 66%);
+	}
+
+	.site-header-inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.65rem 0.75rem;
+		padding: 0.65rem 1rem;
+	}
+
+	.site-header .site-branding {
+		min-width: 0;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: 0.55rem;
+	}
+
+	.site-header .site-logo img {
+		width: 2.8rem;
+		height: 2.8rem;
+		object-fit: contain;
+	}
+
+	.site-header .site-title {
+		font-size: clamp(0.95rem, 4.25vw, 1.2rem);
+		line-height: 1.15;
+		overflow-wrap: anywhere;
+	}
+
+	.site-header .site-description {
+		font-size: 0.72rem;
+		line-height: 1.15;
+	}
+
+	.site-header.is-menu-ready .menu-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.44rem;
+		min-width: 5.2rem;
+		min-height: 2.75rem;
+		padding: 0.45rem 0.6rem;
+		border: 1px solid #73315d;
+		border-radius: 8px;
+		background: #231024;
+		color: var(--color-accent-2);
+		font-size: 0.82rem;
+		font-weight: 800;
+		cursor: pointer;
+	}
+
+	.menu-toggle__icon {
+		position: relative;
+		display: inline-block;
+		width: 0.95rem;
+		height: 0.95rem;
+		flex: 0 0 auto;
+	}
+
+	.menu-toggle__icon::before,
+	.menu-toggle__icon::after {
+		content: "";
+		position: absolute;
+		inset-inline: 0;
+		top: 50%;
+		height: 2px;
+		border-radius: 2px;
+		background: currentColor;
+		transform: translateY(-3px);
+	}
+
+	.menu-toggle__icon::after {
+		transform: translateY(3px);
+	}
+
+	.menu-toggle[aria-expanded="true"] .menu-toggle__icon::before {
+		transform: rotate(45deg);
+	}
+
+	.menu-toggle[aria-expanded="true"] .menu-toggle__icon::after {
+		transform: rotate(-45deg);
+	}
+
+	.menu-toggle[aria-expanded="false"] .menu-toggle__close,
+	.menu-toggle[aria-expanded="true"] .menu-toggle__open {
+		display: none;
+	}
+
+	.site-header-navigation {
+		display: grid;
+		grid-column: 1 / -1;
+		gap: 0.75rem;
+		padding: 0.7rem;
+		border: 1px solid #48243d;
+		border-block-start-color: var(--color-accent);
+		border-radius: 10px;
+		background: linear-gradient(150deg, #211121, #100910 75%);
+	}
+
+	.site-header.is-menu-ready:not(.is-menu-open) .site-header-navigation {
+		display: none;
+	}
+
+	.main-navigation #primary-menu,
+	.main-navigation #primary-menu ul {
+		display: grid;
+		gap: 0.2rem;
+		margin: 0;
+		padding: 0;
+	}
+
+	.main-navigation #primary-menu ul {
+		position: static;
+		float: none;
+		margin-inline-start: 0.8rem;
+		padding-inline-start: 0.55rem;
+		border: 0;
+		border-inline-start: 1px solid #56334d;
+		background: none;
+		box-shadow: none;
+	}
+
+	.main-navigation #primary-menu a {
+		display: flex;
+		align-items: center;
+		gap: 0.58rem;
+		width: auto;
+		min-height: 3rem;
+		padding: 0.6rem 0.7rem;
+		border-radius: 6px;
+		color: #fbf5fa;
+		font-weight: 750;
+		line-height: 1.2;
+	}
+
+	.main-navigation #primary-menu a[aria-current="page"] {
+		background: #35172e;
+		color: var(--color-accent-2);
+		box-shadow: inset 3px 0 var(--color-accent);
+	}
+
+	.main-navigation #primary-menu a:hover,
+	.main-navigation #primary-menu a:focus-visible {
+		background-color: #301629;
+		color: var(--color-accent-2);
+	}
+
+	.main-navigation #primary-menu .menu-item-radio > a::before {
+		content: "";
+		flex: 0 0 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: var(--color-accent);
+		box-shadow: 0 0 0.48rem rgba(240, 0, 184, 0.65);
+	}
+
+	.mobile-menu-search {
+		display: block;
+		padding-block-start: 0.65rem;
+		border-block-start: 1px solid #42273e;
+	}
+
+	.mobile-menu-search .search-form {
+		display: flex;
+		gap: 0.4rem;
+		margin: 0;
+	}
+
+	.mobile-menu-search label {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.mobile-menu-search label span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.mobile-menu-search .search-field {
+		width: 100%;
+		min-height: 2.75rem;
+		margin: 0;
+		padding: 0.5rem 0.6rem;
+		border: 1px solid #56334d;
+		border-radius: 7px;
+		background: #100910;
+		color: #fbf5fa;
+		font-size: 1rem;
+	}
+
+	.mobile-menu-search .search-submit {
+		min-height: 2.75rem;
+		padding: 0.4rem 0.65rem;
+		border: 1px solid #786b2e;
+		border-radius: 7px;
+		background: #28220e;
+		color: var(--color-accent-2);
+		font-size: 0.86rem;
+		font-weight: 750;
+	}
+
+	.site-header .header-social-links a {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+}

@@ -1,99 +1,102 @@
 /**
- * File navigation.js.
- *
- * Handles toggling the navigation menu for small screens and enables TAB key
- * navigation support for dropdown menus.
+ * Mobile menu disclosure and current-page state for the persistent header.
  */
 ( function() {
-	const siteNavigation = document.getElementById( 'site-navigation' );
+	'use strict';
 
-	// Return early if the navigation doesn't exist.
-	if ( ! siteNavigation ) {
+	const header = document.getElementById( 'masthead' );
+	const button = document.getElementById( 'caverna-menu-toggle' );
+	const panel = document.getElementById( 'caverna-menu-panel' );
+
+	if ( ! header || ! button || ! panel || ! window.matchMedia ) {
 		return;
 	}
 
-	const button = siteNavigation.getElementsByTagName( 'button' )[ 0 ];
-
-	// Return early if the button doesn't exist.
-	if ( 'undefined' === typeof button ) {
+	const navigation = panel.querySelector( '#primary-menu' );
+	if ( ! navigation || ! navigation.querySelector( 'a' ) ) {
 		return;
 	}
 
-	const menu = siteNavigation.getElementsByTagName( 'ul' )[ 0 ];
+	const mobile = window.matchMedia( '(max-width: 47.9375em)' );
+	header.classList.add( 'is-menu-ready' );
 
-	// Hide menu toggle button if menu is empty and return early.
-	if ( 'undefined' === typeof menu ) {
-		button.style.display = 'none';
-		return;
+	function setOpen( open, returnFocus ) {
+		header.classList.toggle( 'is-menu-open', open );
+		button.setAttribute( 'aria-expanded', String( open ) );
+
+		if ( returnFocus ) {
+			button.focus( { preventScroll: true } );
+		}
 	}
 
-	if ( ! menu.classList.contains( 'nav-menu' ) ) {
-		menu.classList.add( 'nav-menu' );
+	function isOpen() {
+		return mobile.matches && button.getAttribute( 'aria-expanded' ) === 'true';
 	}
 
-	// Toggle the .toggled class and the aria-expanded value each time the button is clicked.
+	function updateCurrentLink() {
+		const current = new URL( window.location.href );
+		const currentPath = current.pathname.replace( /\/+$/, '' );
+
+		navigation.querySelectorAll( 'a[href]' ).forEach( function( link ) {
+			const target = new URL( link.href, current );
+			const sameQuery = target.search === current.search ||
+				( ! target.search && ! current.searchParams.has( 's' ) );
+			const isCurrent = target.origin === current.origin &&
+				target.pathname.replace( /\/+$/, '' ) === currentPath &&
+				! target.hash && sameQuery;
+
+			if ( isCurrent ) {
+				link.setAttribute( 'aria-current', 'page' );
+			} else if ( link.getAttribute( 'aria-current' ) === 'page' ) {
+				link.removeAttribute( 'aria-current' );
+			}
+		} );
+	}
+
 	button.addEventListener( 'click', function() {
-		siteNavigation.classList.toggle( 'toggled' );
+		setOpen( ! isOpen() );
+	} );
 
-		if ( button.getAttribute( 'aria-expanded' ) === 'true' ) {
-			button.setAttribute( 'aria-expanded', 'false' );
-		} else {
-			button.setAttribute( 'aria-expanded', 'true' );
+	panel.addEventListener( 'click', function( event ) {
+		if ( isOpen() && event.target.closest( 'a[href]' ) && ! event.ctrlKey && ! event.metaKey && ! event.shiftKey ) {
+			setOpen( false, panel.contains( document.activeElement ) );
 		}
 	} );
 
-	// Remove the .toggled class and set aria-expanded to false when the user clicks outside the navigation.
+	panel.addEventListener( 'submit', function() {
+		if ( isOpen() ) {
+			setOpen( false, panel.contains( document.activeElement ) );
+		}
+	} );
+
 	document.addEventListener( 'click', function( event ) {
-		const isClickInside = siteNavigation.contains( event.target );
-
-		if ( ! isClickInside ) {
-			siteNavigation.classList.remove( 'toggled' );
-			button.setAttribute( 'aria-expanded', 'false' );
+		if ( isOpen() && ! panel.contains( event.target ) && ! button.contains( event.target ) ) {
+			setOpen( false, panel.contains( document.activeElement ) );
 		}
 	} );
 
-	// Get all the link elements within the menu.
-	const links = menu.getElementsByTagName( 'a' );
-
-	// Get all the link elements with children within the menu.
-	const linksWithChildren = menu.querySelectorAll( '.menu-item-has-children > a, .page_item_has_children > a' );
-
-	// Toggle focus each time a menu link is focused or blurred.
-	for ( const link of links ) {
-		link.addEventListener( 'focus', toggleFocus, true );
-		link.addEventListener( 'blur', toggleFocus, true );
-	}
-
-	// Toggle focus each time a menu link with children receive a touch event.
-	for ( const link of linksWithChildren ) {
-		link.addEventListener( 'touchstart', toggleFocus, false );
-	}
-
-	/**
-	 * Sets or removes .focus class on an element.
-	 */
-	function toggleFocus() {
-		if ( event.type === 'focus' || event.type === 'blur' ) {
-			let self = this;
-			// Move up through the ancestors of the current link until we hit .nav-menu.
-			while ( ! self.classList.contains( 'nav-menu' ) ) {
-				// On li elements toggle the class .focus.
-				if ( 'li' === self.tagName.toLowerCase() ) {
-					self.classList.toggle( 'focus' );
-				}
-				self = self.parentNode;
-			}
-		}
-
-		if ( event.type === 'touchstart' ) {
-			const menuItem = this.parentNode;
+	document.addEventListener( 'keydown', function( event ) {
+		if ( event.key === 'Escape' && isOpen() ) {
 			event.preventDefault();
-			for ( const link of menuItem.parentNode.children ) {
-				if ( menuItem !== link ) {
-					link.classList.remove( 'focus' );
-				}
-			}
-			menuItem.classList.toggle( 'focus' );
+			setOpen( false, true );
 		}
+	} );
+
+	function resetMenu() {
+		setOpen( false, mobile.matches && panel.contains( document.activeElement ) );
 	}
+
+	if ( mobile.addEventListener ) {
+		mobile.addEventListener( 'change', resetMenu );
+	} else {
+		mobile.addListener( resetMenu );
+	}
+
+	document.addEventListener( 'caverna:page-load', function() {
+		resetMenu();
+		// AJAX navigation updates browser history immediately after replacing the view.
+		window.requestAnimationFrame( updateCurrentLink );
+	} );
+
+	updateCurrentLink();
 }() );
