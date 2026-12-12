@@ -17,7 +17,7 @@ $is_fixed   = false !== strpos( $class_name, 'caverna-radio-player--fixed' );
 	<?php if ( $is_fixed ) : ?>
 		<?php $bubble_logo = has_custom_logo() ? wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'thumbnail' ) : ''; ?>
 		<button class="caverna-radio-player__collapse" type="button" aria-label="<?php esc_attr_e( 'Minimizar reproductor', 'caverna' ); ?>" data-radio-collapse>
-			<span aria-hidden="true"></span>
+			<span class="caverna-radio-close-icon" aria-hidden="true"></span>
 		</button>
 		<button class="caverna-radio-player__bubble" type="button" aria-label="<?php esc_attr_e( 'Abrir reproductor de Caverna Radio', 'caverna' ); ?>" data-radio-expand>
 			<img src="<?php echo esc_url( $bubble_logo ?: caverna_optimized_logo_url() ); ?>" width="48" height="48" alt="" decoding="async">
@@ -44,7 +44,7 @@ $is_fixed   = false !== strpos( $class_name, 'caverna-radio-player--fixed' );
 					<aside class="caverna-sponsor-popup" data-sponsor-popup aria-label="<?php esc_attr_e( 'Publicidad', 'caverna' ); ?>" hidden>
 						<div class="caverna-sponsor-popup__header">
 							<span><?php esc_html_e( 'Publicidad', 'caverna' ); ?></span>
-							<button type="button" data-sponsor-dismiss aria-label="<?php esc_attr_e( 'Cerrar publicidad', 'caverna' ); ?>"><span aria-hidden="true">×</span></button>
+							<button type="button" data-sponsor-dismiss aria-label="<?php esc_attr_e( 'Cerrar publicidad', 'caverna' ); ?>"><span class="caverna-radio-close-icon" aria-hidden="true"></span></button>
 						</div>
 						<a class="caverna-sponsor-popup__creative" rel="sponsored"><img alt="" decoding="async"></a>
 					</aside>
