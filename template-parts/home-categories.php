@@ -8,6 +8,13 @@
 
 <section class="home-categories content-layout" aria-labelledby="home-categories-title">
 	<h2 class="section-title" id="home-categories-title"><?php esc_html_e( 'Categorías', 'caverna' ); ?></h2>
+	<nav class="home-category-nav" aria-label="<?php esc_attr_e( 'Categorías de la portada', 'caverna' ); ?>">
+		<ul>
+			<?php foreach ( $args['categories'] as $category ) : ?>
+				<li><a href="#categoria-<?php echo esc_attr( $category->slug ); ?>"><?php echo esc_html( wp_specialchars_decode( $category->name, ENT_QUOTES ) ); ?></a></li>
+			<?php endforeach; ?>
+		</ul>
+	</nav>
 	<div class="home-categories__grid">
 		<?php $shown_post_ids = array(); ?>
 		<?php foreach ( $args['categories'] as $category ) : ?>

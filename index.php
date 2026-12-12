@@ -18,8 +18,6 @@ get_header();
 	<main id="primary" class="site-main">
 
 		<?php
-		caverna_radio_player( array( 'class_name' => 'caverna-radio-player--home' ) );
-
 		$home_categories = array();
 		if ( is_home() || is_front_page() ) {
 			foreach ( array( 'radio-caverna', 'cine-chill', 'enlace-cannabico', 'editoriales' ) as $category_slug ) {
@@ -29,19 +27,6 @@ get_header();
 				}
 			}
 		}
-
-		if ( $home_categories ) :
-			?>
-			<nav class="home-category-nav content-layout" aria-label="<?php esc_attr_e( 'Categorías de la portada', 'caverna' ); ?>">
-				<p><?php esc_html_e( 'Categorías', 'caverna' ); ?></p>
-				<ul>
-					<?php foreach ( $home_categories as $category ) : ?>
-						<li><a href="#categoria-<?php echo esc_attr( $category->slug ); ?>"><?php echo esc_html( wp_specialchars_decode( $category->name, ENT_QUOTES ) ); ?></a></li>
-					<?php endforeach; ?>
-				</ul>
-			</nav>
-			<?php
-		endif;
 
 		$principal_term = get_category_by_slug( 'principal' );
 		if ( ! $principal_term ) {
@@ -66,7 +51,34 @@ get_header();
 					'ignore_sticky_posts' => 1,
 				)
 			);
+			$featured_ids = wp_list_pluck( $secondary_query->posts, 'ID' );
 		}
+
+		if ( $principal_term ) {
+			$principal_query = new WP_Query(
+				array(
+					'post_type'           => 'post',
+					'posts_per_page'      => 3,
+					'cat'                 => (int) $principal_term->term_id,
+					'post__not_in'        => $featured_ids,
+					'ignore_sticky_posts' => 1,
+				)
+			);
+			$featured_ids = array_merge( $featured_ids, wp_list_pluck( $principal_query->posts, 'ID' ) );
+		}
+
+		if ( $home_categories ) {
+			get_template_part(
+				'template-parts/home-categories',
+				null,
+				array(
+					'categories'   => $home_categories,
+					'featured_ids' => $featured_ids,
+				)
+			);
+		}
+
+		caverna_radio_player( array( 'class_name' => 'caverna-radio-player--home' ) );
 
 		if ( $secondary_query && $secondary_query->have_posts() ) :
 			?>
@@ -79,7 +91,6 @@ get_header();
 					<?php
 					while ( $secondary_query->have_posts() ) :
 						$secondary_query->the_post();
-						$featured_ids[] = get_the_ID();
 						get_template_part( 'template-parts/content', 'secondary' );
 					endwhile;
 					?>
@@ -89,18 +100,6 @@ get_header();
 		endif;
 
 		wp_reset_postdata();
-
-		if ( $principal_term ) {
-			$principal_query = new WP_Query(
-				array(
-					'post_type'           => 'post',
-					'posts_per_page'      => 3,
-					'cat'                 => (int) $principal_term->term_id,
-					'post__not_in'        => $featured_ids,
-					'ignore_sticky_posts' => 1,
-				)
-			);
-		}
 
 		if ( $principal_query && $principal_query->have_posts() ) :
 			?>
@@ -112,7 +111,6 @@ get_header();
 				<?php
 				while ( $principal_query->have_posts() ) :
 					$principal_query->the_post();
-					$featured_ids[] = get_the_ID();
 
 					get_template_part( 'template-parts/content', 'featured' );
 				endwhile;
@@ -122,17 +120,6 @@ get_header();
 		endif;
 
 		wp_reset_postdata();
-
-		if ( $home_categories ) {
-			get_template_part(
-				'template-parts/home-categories',
-				null,
-				array(
-					'categories'   => $home_categories,
-					'featured_ids' => $featured_ids,
-				)
-			);
-		}
 
 		$paged = max( 1, (int) get_query_var( 'paged' ) );
 		$latest_query = new WP_Query(
