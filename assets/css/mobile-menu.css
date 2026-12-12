@@ -60,6 +60,12 @@
 		cursor: pointer;
 	}
 
+	.site-header .menu-toggle,
+	.site-header-navigation a,
+	.mobile-menu-search .search-submit {
+		-webkit-tap-highlight-color: rgba(240, 0, 184, 0.22);
+	}
+
 	.menu-toggle__icon {
 		position: relative;
 		display: inline-block;
