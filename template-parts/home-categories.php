@@ -9,6 +9,7 @@
 <section class="home-categories content-layout" aria-labelledby="home-categories-title">
 	<h2 class="section-title" id="home-categories-title"><?php esc_html_e( 'Categorías', 'caverna' ); ?></h2>
 	<div class="home-categories__grid">
+		<?php $shown_post_ids = array(); ?>
 		<?php foreach ( $args['categories'] as $category ) : ?>
 			<?php
 			$heading = wp_specialchars_decode( $category->name, ENT_QUOTES );
@@ -18,13 +19,14 @@
 			$query         = array(
 				'category'       => (int) $category->term_id,
 				'posts_per_page' => 3,
-				'post__not_in'   => $args['featured_ids'],
+				'post__not_in'   => array_merge( $args['featured_ids'], $shown_post_ids ),
 			);
 			$posts_in_category = get_posts( $query );
 			if ( ! $posts_in_category && $args['featured_ids'] ) {
-				unset( $query['post__not_in'] );
+				$query['post__not_in'] = $shown_post_ids;
 				$posts_in_category = get_posts( $query );
 			}
+			$shown_post_ids = array_merge( $shown_post_ids, wp_list_pluck( $posts_in_category, 'ID' ) );
 			?>
 			<section class="home-category-card" id="<?php echo esc_attr( $card_id ); ?>" aria-labelledby="<?php echo esc_attr( $card_id . '-titulo' ); ?>" tabindex="-1">
 				<header class="home-category-card__header">
