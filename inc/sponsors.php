@@ -43,6 +43,24 @@ function caverna_sponsor_fields_markup( $post ) {
 	wp_nonce_field( 'caverna_save_sponsor', 'caverna_sponsor_nonce' );
 	?>
 	<p><?php esc_html_e( 'Elegí las imágenes de la biblioteca de medios y publicá el auspiciante para incluirlo en la rotación. Podés dejar formatos vacíos.', 'caverna' ); ?></p>
+	<?php if ( current_user_can( 'manage_options' ) ) : ?>
+		<p>
+			<label for="caverna_sponsor_client"><strong><?php esc_html_e( 'Cuenta del cliente', 'caverna' ); ?></strong></label><br>
+			<?php
+			wp_dropdown_users(
+				array(
+					'name'              => 'caverna_sponsor_client',
+					'id'                => 'caverna_sponsor_client',
+					'role'              => 'caverna_advertiser',
+					'selected'          => (int) get_post_meta( $post->ID, '_caverna_sponsor_client', true ),
+					'show_option_none'  => __( 'Sin cuenta asignada', 'caverna' ),
+					'option_none_value' => 0,
+				)
+			);
+			?>
+			<br><span class="description"><?php esc_html_e( 'Creá la cuenta con el perfil Auspiciante en Usuarios si todavía no existe.', 'caverna' ); ?></span>
+		</p>
+	<?php endif; ?>
 	<p>
 		<label for="caverna_sponsor_url"><strong><?php esc_html_e( 'Enlace del auspiciante (opcional)', 'caverna' ); ?></strong></label><br>
 		<input type="url" class="large-text" id="caverna_sponsor_url" name="caverna_sponsor_url" value="<?php echo esc_attr( isset( $creative['url'] ) ? $creative['url'] : '' ); ?>" placeholder="https://">
@@ -79,8 +97,40 @@ function caverna_save_sponsor( $post_id ) {
 	}
 
 	update_post_meta( $post_id, '_caverna_sponsor_creative', $creative );
+
+	if ( current_user_can( 'manage_options' ) && isset( $_POST['caverna_sponsor_client'] ) && is_scalar( $_POST['caverna_sponsor_client'] ) ) {
+		$client_id = absint( $_POST['caverna_sponsor_client'] );
+		$client    = $client_id ? get_userdata( $client_id ) : false;
+		if ( $client && in_array( 'caverna_advertiser', $client->roles, true ) ) {
+			update_post_meta( $post_id, '_caverna_sponsor_client', $client_id );
+		} elseif ( ! $client_id ) {
+			delete_post_meta( $post_id, '_caverna_sponsor_client' );
+		}
+	}
 }
 add_action( 'save_post_caverna_sponsor', 'caverna_save_sponsor' );
+
+function caverna_sponsor_creatives( $sponsor ) {
+	$creative = (array) get_post_meta( $sponsor->ID, '_caverna_sponsor_creative', true );
+	$name     = wp_strip_all_tags( $sponsor->post_title );
+	$formats  = array();
+	foreach ( array_keys( caverna_sponsor_formats() ) as $format ) {
+		$id    = isset( $creative[ $format ] ) ? (int) $creative[ $format ] : 0;
+		$asset = $id && wp_attachment_is_image( $id ) ? wp_get_attachment_image_src( $id, 'large' ) : false;
+		$src   = $asset ? esc_url_raw( $asset[0], array( 'http', 'https' ) ) : '';
+		if ( ! $src ) {
+			continue;
+		}
+		$alt = trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) );
+		$formats[ $format ] = array(
+			'id'  => $sponsor->ID,
+			'src' => $src,
+			'url' => isset( $creative['url'] ) ? esc_url_raw( $creative['url'], array( 'http', 'https' ) ) : '',
+			'alt' => $alt ? wp_strip_all_tags( $alt ) : $name,
+		);
+	}
+	return $formats;
+}
 
 function caverna_sponsor_catalog() {
 	static $catalog;
@@ -97,22 +147,9 @@ function caverna_sponsor_catalog() {
 		)
 	);
 	foreach ( $sponsors as $sponsor ) {
-		$creative = (array) get_post_meta( $sponsor->ID, '_caverna_sponsor_creative', true );
-		$name     = wp_strip_all_tags( $sponsor->post_title );
-		foreach ( array_keys( $catalog ) as $format ) {
-			$id    = isset( $creative[ $format ] ) ? (int) $creative[ $format ] : 0;
-			$asset = $id && wp_attachment_is_image( $id ) ? wp_get_attachment_image_src( $id, 'large' ) : false;
-			$src   = $asset ? esc_url_raw( $asset[0], array( 'http', 'https' ) ) : '';
-			if ( ! $src ) {
-				continue;
-			}
-			$alt = trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) );
-			$catalog[ $format ][] = array(
-				'id'  => $sponsor->ID,
-				'src' => $src,
-				'url' => isset( $creative['url'] ) ? esc_url_raw( $creative['url'], array( 'http', 'https' ) ) : '',
-				'alt' => $alt ? wp_strip_all_tags( $alt ) : $name,
-			);
+		foreach ( caverna_sponsor_creatives( $sponsor ) as $format => $creative ) {
+			$creative['token'] = caverna_ad_metrics_token( $sponsor->ID, $format );
+			$catalog[ $format ][] = $creative;
 		}
 	}
 
@@ -138,7 +175,9 @@ function caverna_sponsor_slot( $format, $fallback ) {
 }
 
 function caverna_sponsors_ajax() {
-	wp_send_json_success( caverna_sponsor_catalog() );
+	$data = caverna_sponsor_catalog();
+	$data['siteToken'] = caverna_ad_metrics_token( 0, 'site' );
+	wp_send_json_success( $data );
 }
 add_action( 'wp_ajax_caverna_sponsors', 'caverna_sponsors_ajax' );
 add_action( 'wp_ajax_nopriv_caverna_sponsors', 'caverna_sponsors_ajax' );
@@ -147,8 +186,16 @@ function caverna_sponsors_assets() {
 	$path = get_template_directory();
 	$uri  = get_template_directory_uri();
 	wp_enqueue_style( 'caverna-sponsors', $uri . '/assets/css/sponsors.css', array( 'caverna-radio-player' ), (string) filemtime( $path . '/assets/css/sponsors.css' ) );
-	wp_enqueue_script( 'caverna-sponsors', $uri . '/assets/js/sponsors.js', array( 'caverna-radio-player' ), (string) filemtime( $path . '/assets/js/sponsors.js' ), true );
-	wp_localize_script( 'caverna-sponsors', 'cavernaSponsors', array( 'endpoint' => admin_url( 'admin-ajax.php?action=caverna_sponsors' ) ) );
+	wp_enqueue_script( 'caverna-sponsor-metrics', $uri . '/assets/js/sponsor-metrics.js', array(), (string) filemtime( $path . '/assets/js/sponsor-metrics.js' ), true );
+	wp_enqueue_script( 'caverna-sponsors', $uri . '/assets/js/sponsors.js', array( 'caverna-radio-player', 'caverna-sponsor-metrics' ), (string) filemtime( $path . '/assets/js/sponsors.js' ), true );
+	wp_localize_script(
+		'caverna-sponsors',
+		'cavernaSponsors',
+		array(
+			'endpoint'  => admin_url( 'admin-ajax.php?action=caverna_sponsors' ),
+			'collector' => admin_url( 'admin-ajax.php' ),
+		)
+	);
 }
 add_action( 'wp_enqueue_scripts', 'caverna_sponsors_assets', 15 );
 

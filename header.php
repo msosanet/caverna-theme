@@ -74,7 +74,7 @@
 		</div>
 
 		<?php
-		$show_header_ad = ! is_front_page() && ! is_home();
+		$show_header_ad = ! is_front_page() && ! is_home() && ! is_page( 'panel-auspiciantes' );
 		$header_ad      = '';
 
 		if ( $show_header_ad ) {

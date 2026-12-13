@@ -17,7 +17,10 @@
 	var popupFrame;
 	var shownPopup = null;
 	var activeCampaign = null;
+	var popupOccurrence = null;
 	var popupState = { until: 0, previous: 0 };
+
+	var metrics = window.cavernaSponsorMetrics;
 
 	function storedPopupState(value) {
 		try {
@@ -37,9 +40,12 @@
 		}
 	}
 
-	function showCreative(link, campaign, preload) {
+	function showCreative(link, campaign, preload, format, occurrence) {
 		var image = link.querySelector('img');
 		if (pending.get(link) === campaign) {
+			if (metrics && !preload) {
+				metrics.mount(link, format, campaign, occurrence);
+			}
 			return;
 		}
 		pending.set(link, campaign);
@@ -56,6 +62,9 @@
 				link.href = campaign.url;
 			} else {
 				link.removeAttribute('href');
+			}
+			if (metrics) {
+				metrics.mount(link, format, campaign, occurrence);
 			}
 		}
 
@@ -82,19 +91,25 @@
 			var format = slot.dataset.sponsorSlot;
 			var pool = catalog[format];
 			slot.hidden = !pool || !pool.length;
+			if (slot.hidden && metrics) {
+				metrics.unmount(slot.querySelector('a'));
+			}
 			if (slot.hidden || !slot.getClientRects().length) {
 				return;
 			}
 			var index = (offsets[format] + used[format]) % pool.length;
 			used[format] += 1;
 			if (!slot.contains(document.activeElement)) {
-				showCreative(slot.querySelector('a'), pool[index], true);
+				showCreative(slot.querySelector('a'), pool[index], true, format);
 			}
 		});
 	}
 
 	function hidePopup() {
 		if (shownPopup) {
+			if (metrics) {
+				metrics.unmount(shownPopup.querySelector('a'));
+			}
 			shownPopup.hidden = true;
 			shownPopup.closest('.caverna-radio-player').classList.remove('has-sponsor-popup');
 			shownPopup = null;
@@ -145,9 +160,10 @@
 				pool = catalog.popup;
 			}
 			activeCampaign = pool[Math.floor(Math.random() * pool.length)];
+			popupOccurrence = metrics ? metrics.occurrence() : null;
 		}
 
-		showCreative(popup.querySelector('a'), activeCampaign, false);
+		showCreative(popup.querySelector('a'), activeCampaign, false, 'popup', popupOccurrence);
 		shownPopup = popup;
 		shownPopup.closest('.caverna-radio-player').classList.add('has-sponsor-popup');
 		shownPopup.hidden = false;
@@ -165,6 +181,9 @@
 		}
 		var focused = shownPopup.contains(document.activeElement);
 		var play = shownPopup.closest('.caverna-radio-player').querySelector('.caverna-radio-player__button');
+		if (metrics) {
+			metrics.interact(shownPopup.querySelector('a'), 'dismiss');
+		}
 		savePopupCooldown(activeCampaign.id);
 		activeCampaign = null;
 		hidePopup();
@@ -191,6 +210,9 @@
 			var firstLoad = !lastFetch;
 			lastFetch = Date.now();
 			catalog = payload.data;
+			if (metrics) {
+				metrics.configure(window.cavernaSponsors.collector, payload.data.siteToken);
+			}
 			if (activeCampaign && !catalog.popup.some(function (campaign) { return campaign.id === activeCampaign.id; })) {
 				activeCampaign = null;
 				hidePopup();

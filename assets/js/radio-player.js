@@ -344,6 +344,7 @@
 				syncState('loading');
 				masterAudio.play().then(function () {
 					syncState('playing');
+					document.dispatchEvent(new Event('caverna:radio-start'));
 				}).catch(function (error) {
 					syncState('error');
 
