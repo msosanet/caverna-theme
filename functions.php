@@ -1423,10 +1423,10 @@ function caverna_pick_ad( $adsense, $own ) {
  */
 function caverna_default_ad( $format = 'horizontal' ) {
 	$is_vertical = 'vertical' === $format;
-	$horizontal  = get_template_directory_uri() . '/assets/ads/publicite-aqui-horizontal.png';
-	$vertical    = get_template_directory_uri() . '/assets/ads/publicite-aqui-vertical.png';
-	$horizontal_webp = get_template_directory_uri() . '/assets/ads/publicite-aqui-horizontal.webp';
-	$vertical_webp   = get_template_directory_uri() . '/assets/ads/publicite-aqui-vertical.webp';
+	$horizontal  = caverna_default_ad_image( 'horizontal', 'png' );
+	$vertical    = caverna_default_ad_image( 'vertical', 'png' );
+	$horizontal_webp = caverna_default_ad_image( 'horizontal' );
+	$vertical_webp   = caverna_default_ad_image( 'vertical' );
 	$class       = $is_vertical ? 'caverna-house-ad--vertical' : 'caverna-house-ad--horizontal';
 	$ad_url      = caverna_advertising_url();
 	$image       = sprintf(
@@ -1456,6 +1456,10 @@ function caverna_default_ad( $format = 'horizontal' ) {
 		esc_url( $ad_url ),
 		$image
 	);
+}
+
+function caverna_default_ad_image( $format, $extension = 'webp' ) {
+	return get_template_directory_uri() . '/assets/ads/publicite-aqui-' . $format . '.' . $extension;
 }
 
 /**
@@ -2098,6 +2102,9 @@ require get_template_directory() . '/inc/customizer.php';
 
 require get_template_directory() . '/inc/sponsors.php';
 require get_template_directory() . '/inc/sponsor-reports.php';
+if ( is_admin() ) {
+	require get_template_directory() . '/inc/sponsor-admin.php';
+}
 
 /**
  * Load Jetpack compatibility file.

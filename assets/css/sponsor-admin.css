@@ -1,0 +1,49 @@
+.caverna-admin-previews {
+	max-width: 75rem;
+}
+
+.caverna-admin-previews section {
+	margin-block: 1.5rem;
+}
+
+.caverna-admin-previews__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	gap: 1rem;
+}
+
+.caverna-admin-previews figure,
+.caverna-admin-previews__campaign {
+	margin: 0;
+	padding: 0.9rem;
+	border: 1px solid #c3c4c7;
+	border-radius: 6px;
+	background: #fff;
+}
+
+.caverna-admin-previews figcaption {
+	margin-block-end: 0.7rem;
+	font-weight: 600;
+}
+
+.caverna-admin-previews .caverna-sponsor-slot,
+.caverna-admin-previews .caverna-sponsor-popup {
+	box-sizing: border-box;
+	margin: 0;
+}
+
+.caverna-admin-previews .caverna-sponsor-slot--vertical {
+	max-width: 11rem;
+}
+
+.caverna-admin-previews .caverna-sponsor-popup {
+	position: static;
+}
+
+.caverna-admin-previews__campaign {
+	margin-block-end: 1rem;
+}
+
+.caverna-admin-previews__campaign h3 {
+	margin-block: 0;
+}
