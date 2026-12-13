@@ -60,6 +60,7 @@ function caverna_sponsor_fields_markup( $post ) {
 			?>
 			<br><span class="description"><?php esc_html_e( 'Creá la cuenta con el perfil Auspiciante en Usuarios si todavía no existe.', 'caverna' ); ?></span>
 		</p>
+		<?php caverna_commercial_sponsor_field( $post->ID ); ?>
 	<?php endif; ?>
 	<p>
 		<label for="caverna_sponsor_url"><strong><?php esc_html_e( 'Enlace del auspiciante (opcional)', 'caverna' ); ?></strong></label><br>
@@ -105,6 +106,14 @@ function caverna_save_sponsor( $post_id ) {
 			update_post_meta( $post_id, '_caverna_sponsor_client', $client_id );
 		} elseif ( ! $client_id ) {
 			delete_post_meta( $post_id, '_caverna_sponsor_client' );
+		}
+	}
+	if ( current_user_can( 'manage_options' ) && isset( $_POST['caverna_sponsor_prospect'] ) && is_string( $_POST['caverna_sponsor_prospect'] ) ) {
+		$id = absint( wp_unslash( $_POST['caverna_sponsor_prospect'] ) );
+		if ( ! $id ) {
+			delete_post_meta( $post_id, '_caverna_sponsor_prospect' );
+		} elseif ( 'caverna_prospect' === get_post_type( $id ) && 'client' === get_post_meta( $id, '_caverna_commercial_stage', true ) ) {
+			update_post_meta( $post_id, '_caverna_sponsor_prospect', $id );
 		}
 	}
 }
