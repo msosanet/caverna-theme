@@ -230,32 +230,6 @@ function caverna_dequeue_block_styles() {
 add_action( 'wp_enqueue_scripts', 'caverna_dequeue_block_styles', 100 );
 
 /**
- * Load the main stylesheet without blocking first paint.
- *
- * @param string $html Style tag HTML.
- * @param string $handle Style handle.
- * @param string $href Stylesheet URL.
- * @param string $media Media attribute.
- * @return string
- */
-function caverna_defer_theme_styles( $html, $handle, $href, $media ) {
-	if ( is_admin() || 'caverna-style' !== $handle ) {
-		return $html;
-	}
-
-	$media = $media ? $media : 'all';
-
-	return sprintf(
-		'<link rel="stylesheet" id="%1$s-css" href="%2$s" media="print" onload="this.media=%3$s"><noscript><link rel="stylesheet" id="%1$s-css-noscript" href="%2$s" media="%4$s"></noscript>' . "\n",
-		esc_attr( $handle ),
-		esc_url( $href ),
-		esc_attr( "'" . $media . "'" ),
-		esc_attr( $media )
-	);
-}
-add_filter( 'style_loader_tag', 'caverna_defer_theme_styles', 10, 4 );
-
-/**
  * Return the optimized theme logo fallback URL.
  *
  * @param string $size Logo asset size.
@@ -267,7 +241,7 @@ function caverna_optimized_logo_url( $size = '192' ) {
 }
 
 /**
- * Render the header logo with explicit dimensions and priority hints.
+ * Render the header logo using its display widths.
  *
  * @return void
  */
@@ -281,8 +255,9 @@ function caverna_header_logo_markup() {
 			array(
 				'class'         => 'custom-logo',
 				'decoding'      => 'async',
-				'fetchpriority' => is_front_page() ? 'high' : 'auto',
-				'loading'       => is_front_page() ? 'eager' : 'lazy',
+				'fetchpriority' => 'auto',
+				'loading'       => 'eager',
+				'sizes'         => '(max-width: 767px) 45px, 56px',
 			)
 		);
 		echo '<a class="custom-logo-link" href="' . esc_url( home_url( '/' ) ) . '" rel="home" aria-label="' . esc_attr( get_bloginfo( 'name' ) ) . '">' . $logo . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -290,25 +265,10 @@ function caverna_header_logo_markup() {
 	}
 	?>
 	<a class="custom-logo-link" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
-		<img class="custom-logo" src="<?php echo esc_url( caverna_optimized_logo_url( '192' ) ); ?>" srcset="<?php echo esc_url( caverna_optimized_logo_url( '192' ) ); ?> 192w, <?php echo esc_url( caverna_optimized_logo_url( '320' ) ); ?> 320w" sizes="96px" width="96" height="96" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" decoding="async" fetchpriority="high">
+		<img class="custom-logo" src="<?php echo esc_url( caverna_optimized_logo_url() ); ?>" width="96" height="96" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" decoding="async" fetchpriority="auto">
 	</a>
 	<?php
 }
-
-/**
- * Preload the header logo fallback when it is part of the first viewport.
- *
- * @return void
- */
-function caverna_preload_logo_asset() {
-	if ( ! is_front_page() || has_custom_logo() ) {
-		return;
-	}
-	?>
-	<link rel="preload" as="image" href="<?php echo esc_url( caverna_optimized_logo_url( '192' ) ); ?>" imagesrcset="<?php echo esc_attr( caverna_optimized_logo_url( '192' ) . ' 192w, ' . caverna_optimized_logo_url( '320' ) . ' 320w' ); ?>" imagesizes="96px">
-	<?php
-}
-add_action( 'wp_head', 'caverna_preload_logo_asset', 1 );
 
 /**
  * Render the reusable online radio player.
@@ -1419,47 +1379,41 @@ function caverna_pick_ad( $adsense, $own ) {
  * Render the default in-house ad artwork.
  *
  * @param string $format horizontal|vertical.
+ * @param string $loading Image loading hint.
  * @return string
  */
-function caverna_default_ad( $format = 'horizontal' ) {
+function caverna_default_ad( $format = 'horizontal', $loading = 'lazy' ) {
 	$is_vertical = 'vertical' === $format;
-	$horizontal  = caverna_default_ad_image( 'horizontal', 'png' );
-	$vertical    = caverna_default_ad_image( 'vertical', 'png' );
-	$horizontal_webp = caverna_default_ad_image( 'horizontal' );
-	$vertical_webp   = caverna_default_ad_image( 'vertical' );
 	$class       = $is_vertical ? 'caverna-house-ad--vertical' : 'caverna-house-ad--horizontal';
-	$ad_url      = caverna_advertising_url();
-	$image       = sprintf(
-		'<picture><source srcset="%1$s" type="image/webp"><img src="%2$s" alt="%3$s" loading="eager" decoding="async" fetchpriority="high"></picture>',
-		esc_url( $horizontal_webp ),
-		esc_url( $is_vertical ? $vertical : $horizontal ),
-		esc_attr__( 'Publicite aqui en Caverna Radio', 'caverna' )
+	$horizontal  = sprintf(
+		'<source srcset="%1$s" type="image/webp" width="1440" height="480"><img src="%2$s" width="2172" height="724" alt="%3$s" loading="%4$s" decoding="async">',
+		esc_url( caverna_default_ad_image( 'horizontal' ) ),
+		esc_url( caverna_default_ad_image( 'horizontal', 'png' ) ),
+		esc_attr__( 'Publicite aqui en Caverna Radio', 'caverna' ),
+		esc_attr( $loading )
 	);
-
+	$desktop     = '';
 	if ( $is_vertical ) {
-		$image = sprintf(
-			'<picture><source srcset="%1$s" media="(min-width: 64em)" type="image/webp"><source srcset="%2$s" media="(min-width: 64em)">%3$s</picture>',
-			esc_url( $vertical_webp ),
-			esc_url( $vertical ),
-			sprintf(
-				'<source srcset="%1$s" type="image/webp"><img src="%2$s" alt="%3$s" loading="eager" decoding="async" fetchpriority="high">',
-				esc_url( $horizontal_webp ),
-				esc_url( $horizontal ),
-				esc_attr__( 'Publicite aqui en Caverna Radio', 'caverna' )
-			)
+		$desktop = sprintf(
+			'<source srcset="%1$s" media="(min-width: 64em)" type="image/webp" width="640" height="1137"><source srcset="%2$s" media="(min-width: 64em)" width="941" height="1672">',
+			esc_url( caverna_default_ad_image( 'vertical' ) ),
+			esc_url( caverna_default_ad_image( 'vertical', 'png' ) )
 		);
 	}
 
 	return sprintf(
-		'<a class="caverna-house-ad %1$s" href="%2$s">%3$s</a>',
+		'<a class="caverna-house-ad %1$s" href="%2$s"><picture>%3$s%4$s</picture></a>',
 		esc_attr( $class ),
-		esc_url( $ad_url ),
-		$image
+		esc_url( caverna_advertising_url() ),
+		$desktop,
+		$horizontal
 	);
 }
 
 function caverna_default_ad_image( $format, $extension = 'webp' ) {
-	return get_template_directory_uri() . '/assets/ads/publicite-aqui-' . $format . '.' . $extension;
+	$path = '/assets/ads/publicite-aqui-' . $format . '.' . $extension;
+	$url  = get_template_directory_uri() . $path;
+	return 'webp' === $extension ? add_query_arg( 'ver', filemtime( get_template_directory() . $path ), $url ) : $url;
 }
 
 /**

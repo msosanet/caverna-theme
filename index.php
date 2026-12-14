@@ -49,6 +49,7 @@ get_header();
 					'posts_per_page'      => 5,
 					'cat'                 => (int) $featured_term->term_id,
 					'ignore_sticky_posts' => 1,
+					'no_found_rows'       => true,
 				)
 			);
 			$featured_ids = wp_list_pluck( $secondary_query->posts, 'ID' );
@@ -62,6 +63,7 @@ get_header();
 					'cat'                 => (int) $principal_term->term_id,
 					'post__not_in'        => $featured_ids,
 					'ignore_sticky_posts' => 1,
+					'no_found_rows'       => true,
 				)
 			);
 			$featured_ids = array_merge( $featured_ids, wp_list_pluck( $principal_query->posts, 'ID' ) );

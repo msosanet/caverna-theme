@@ -82,7 +82,7 @@
 			$header_ad_own  = get_theme_mod( 'caverna_header_ad_own', '' );
 			$header_ad      = caverna_pick_ad( $header_ad_code, caverna_sponsor_slot( 'horizontal', $header_ad_own ) );
 			if ( empty( $header_ad ) ) {
-				$header_ad = caverna_default_ad( 'horizontal' );
+				$header_ad = caverna_default_ad( 'horizontal', 'eager' );
 			}
 		}
 

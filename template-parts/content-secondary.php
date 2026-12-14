@@ -9,7 +9,7 @@
 <article id="post-<?php the_ID(); ?>" <?php post_class( 'secondary-card' ); ?>>
 	<?php if ( has_post_thumbnail() ) : ?>
 		<a class="secondary-media" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
-			<?php the_post_thumbnail( 'medium_large' ); ?>
+			<?php the_post_thumbnail( 'medium_large', array( 'loading' => 'lazy' ) ); ?>
 		</a>
 	<?php else : ?>
 		<?php caverna_post_visual_fallback( 'post-visual-fallback--secondary' ); ?>

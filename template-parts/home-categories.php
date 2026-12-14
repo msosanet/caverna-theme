@@ -16,7 +16,10 @@
 		</ul>
 	</nav>
 	<div class="home-categories__grid">
-		<?php $shown_post_ids = array(); ?>
+		<?php
+		$shown_post_ids = array();
+		$prioritize     = true;
+		?>
 		<?php foreach ( $args['categories'] as $category ) : ?>
 			<?php
 			$heading = wp_specialchars_decode( $category->name, ENT_QUOTES );
@@ -47,7 +50,18 @@
 						<a href="<?php echo esc_url( get_permalink( $lead_post ) ); ?>">
 							<div class="home-category-card__media">
 								<?php if ( has_post_thumbnail( $lead_post ) ) : ?>
-									<?php echo get_the_post_thumbnail( $lead_post, 'medium_large', array( 'alt' => '', 'sizes' => '(max-width: 767px) calc(100vw - 4rem), (max-width: 1200px) calc(50vw - 4rem), 550px' ) ); ?>
+									<?php
+									echo get_the_post_thumbnail(
+										$lead_post,
+										'medium_large',
+										array(
+											'alt'           => '',
+											'sizes'         => '(max-width: 767px) calc(100vw - 4rem), (max-width: 1200px) calc(50vw - 4rem), 550px',
+											'loading'       => $prioritize ? 'eager' : 'lazy',
+											'fetchpriority' => $prioritize ? 'high' : 'auto',
+										)
+									);
+									?>
 								<?php else : ?>
 									<img class="home-category-card__logo" src="<?php echo esc_url( caverna_optimized_logo_url() ); ?>" width="192" height="192" alt="" loading="lazy" decoding="async">
 								<?php endif; ?>
@@ -55,6 +69,7 @@
 							<h4><?php echo esc_html( get_the_title( $lead_post ) ); ?></h4>
 						</a>
 					</article>
+					<?php $prioritize = false; ?>
 				<?php endif; ?>
 
 				<?php if ( $posts_in_category ) : ?>
