@@ -1244,6 +1244,7 @@ function caverna_radio_tools_page() {
 		<?php endif; ?>
 
 		<div style="display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); max-width: 1120px;">
+			<?php caverna_radio_monitor_card(); ?>
 			<section class="card" style="max-width: none;">
 				<h2><?php esc_html_e( 'Esta sonando', 'caverna' ); ?></h2>
 				<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
@@ -2054,6 +2055,7 @@ require get_template_directory() . '/inc/seo.php';
 
 require get_template_directory() . '/inc/sponsors.php';
 require get_template_directory() . '/inc/sponsor-reports.php';
+require get_template_directory() . '/inc/radio-monitor.php';
 require get_template_directory() . '/inc/commercial.php';
 if ( is_admin() ) {
 	require get_template_directory() . '/inc/sponsor-admin.php';
