@@ -196,7 +196,7 @@ function caverna_scripts() {
 			'nowPlaying' => caverna_radio_now_playing_data(),
 		)
 	);
-	wp_enqueue_script( 'caverna-ajax-navigation', get_template_directory_uri() . '/assets/js/ajax-navigation.js', array( 'caverna-radio-player' ), _S_VERSION, true );
+	wp_enqueue_script( 'caverna-ajax-navigation', get_template_directory_uri() . '/assets/js/ajax-navigation.js', array( 'caverna-radio-player' ), (string) filemtime( get_template_directory() . '/assets/js/ajax-navigation.js' ), true );
 
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
@@ -1748,16 +1748,14 @@ function caverna_advertising_packages() {
  * @return void
  */
 function caverna_seo_meta() {
+	$seo_plugin  = function_exists( 'tsf' );
 	$description = get_bloginfo( 'description' );
 	$title       = wp_get_document_title();
-	$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
-	$host        = isset( $_SERVER['HTTP_HOST'] ) ? wp_unslash( $_SERVER['HTTP_HOST'] ) : wp_parse_url( home_url(), PHP_URL_HOST );
-	$url         = set_url_scheme( 'http://' . $host . $request_uri );
+	$url         = get_pagenum_link( max( 1, (int) get_query_var( 'paged' ) ), false );
 	$image       = get_template_directory_uri() . '/assets/caverna-og.png';
 	$image_width = 1200;
 	$image_height = 630;
 	$type        = 'website';
-	$canonical   = $url;
 	$schemas     = array();
 
 	if ( is_singular() ) {
@@ -1765,7 +1763,6 @@ function caverna_seo_meta() {
 		if ( $post instanceof WP_Post ) {
 			$description = has_excerpt( $post ) ? get_the_excerpt( $post ) : wp_trim_words( wp_strip_all_tags( $post->post_content ), 28 );
 			$url         = get_permalink( $post );
-			$canonical   = $url;
 			$type        = 'post' === get_post_type( $post ) ? 'article' : 'website';
 			if ( has_post_thumbnail( $post ) ) {
 				$thumbnail_id = get_post_thumbnail_id( $post );
@@ -1807,10 +1804,10 @@ function caverna_seo_meta() {
 				);
 			} elseif ( is_page( 'publicite-con-nosotros' ) ) {
 				$title       = __( 'Publicita en Caverna Radio | Publicidad digital en Ushuaia', 'caverna' );
-				$description = __( 'Suma tu comercio, emprendimiento o marca a Caverna Radio. Publicidad digital local en Ushuaia con radio online, sitio web, redes sociales y servicios de Surco.ar.', 'caverna' );
+				$description = caverna_service_page_description( $description );
 			} elseif ( is_page( 'radio' ) ) {
 				$title       = __( 'Caverna Radio en vivo | Radio online desde Ushuaia', 'caverna' );
-				$description = __( 'Escucha Caverna Radio en vivo. Musica online, cultura y contenidos alternativos desde Ushuaia, con transmision digital 24/7.', 'caverna' );
+				$description = caverna_service_page_description( $description );
 			}
 		}
 	} elseif ( is_archive() ) {
@@ -1818,15 +1815,15 @@ function caverna_seo_meta() {
 		if ( ! $description ) {
 			$description = sprintf( __( 'Notas, cultura y contenidos independientes de %s.', 'caverna' ), get_bloginfo( 'name' ) );
 		}
-		if ( is_category() || is_tag() || is_tax() ) {
-			$term_link = get_term_link( get_queried_object() );
-			if ( ! is_wp_error( $term_link ) ) {
-				$canonical = $term_link;
-			}
-		}
 	} elseif ( is_search() ) {
 		$description = sprintf( __( 'Resultados de busqueda en %s.', 'caverna' ), get_bloginfo( 'name' ) );
-		$canonical   = get_search_link();
+	}
+
+	if ( $seo_plugin ) {
+		if ( $schemas ) {
+			echo '<script type="application/ld+json">' . wp_json_encode( $schemas, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
+		}
+		return;
 	}
 
 	$description = $description ? $description : 'Caverna Radio: comunicacion alternativa desde Ushuaia. Noticias, cultura, cannabis, podcasts y contenidos independientes.';
@@ -1864,7 +1861,9 @@ function caverna_seo_meta() {
 	}
 	?>
 	<meta name="description" content="<?php echo esc_attr( wp_trim_words( wp_strip_all_tags( $description ), 32 ) ); ?>">
-	<link rel="canonical" href="<?php echo esc_url( $canonical ); ?>">
+	<?php if ( ! is_singular() && ! is_search() && ! is_404() ) : ?>
+		<link rel="canonical" href="<?php echo esc_url( $url ); ?>">
+	<?php endif; ?>
 	<meta property="og:title" content="<?php echo esc_attr( $title ); ?>">
 	<meta property="og:description" content="<?php echo esc_attr( wp_trim_words( wp_strip_all_tags( $description ), 32 ) ); ?>">
 	<meta property="og:type" content="<?php echo esc_attr( $type ); ?>">
@@ -1877,9 +1876,6 @@ function caverna_seo_meta() {
 	<meta name="twitter:title" content="<?php echo esc_attr( $title ); ?>">
 	<meta name="twitter:description" content="<?php echo esc_attr( wp_trim_words( wp_strip_all_tags( $description ), 32 ) ); ?>">
 	<meta name="twitter:image" content="<?php echo esc_url( $image ); ?>">
-	<?php if ( is_search() ) : ?>
-		<meta name="robots" content="noindex,follow">
-	<?php endif; ?>
 	<script type="application/ld+json"><?php echo wp_json_encode( $schemas, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); ?></script>
 	<?php
 }
@@ -2053,6 +2049,7 @@ require get_template_directory() . '/inc/template-functions.php';
  * Customizer additions.
  */
 require get_template_directory() . '/inc/customizer.php';
+require get_template_directory() . '/inc/seo.php';
 
 require get_template_directory() . '/inc/sponsors.php';
 require get_template_directory() . '/inc/sponsor-reports.php';

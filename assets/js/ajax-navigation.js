@@ -64,15 +64,19 @@
 	}
 
 	function updateDocumentMeta(nextDocument) {
-		var canonical = document.querySelector('link[rel="canonical"]');
-		var nextCanonical = nextDocument.querySelector('link[rel="canonical"]');
-
 		document.title = nextDocument.title || document.title;
 		updateBodyClass(nextDocument);
 
-		if (canonical && nextCanonical) {
-			canonical.setAttribute('href', nextCanonical.getAttribute('href'));
-		}
+		['link[rel="canonical"]', 'meta[name="robots"]'].forEach(function (selector) {
+			var current = document.head.querySelector(selector);
+			var next = nextDocument.head.querySelector(selector);
+			if (current) {
+				current.remove();
+			}
+			if (next) {
+				document.head.appendChild(document.importNode(next, true));
+			}
+		});
 	}
 
 	function runPageScripts() {
