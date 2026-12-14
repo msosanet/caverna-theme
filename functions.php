@@ -1314,39 +1314,40 @@ function caverna_render_popular_posts_block( $exclude_ids = array() ) {
 	$query_args = array(
 		'post_type'           => 'post',
 		'posts_per_page'      => 4,
-		'orderby'             => 'comment_count date',
-		'order'               => 'DESC',
-		'post__not_in'        => array_map( 'absint', $exclude_ids ),
 		'ignore_sticky_posts' => 1,
+		'post__not_in'        => array_map( 'absint', array_unique( $exclude_ids ) ),
 	);
 
-	$popular_query = new WP_Query( $query_args );
-	$popular_posts = $popular_query->posts;
-
-	if ( count( $popular_posts ) < 4 && ! empty( $query_args['post__not_in'] ) ) {
-		$fallback_args                   = $query_args;
-		$fallback_args['posts_per_page'] = 4 - count( $popular_posts );
-		$fallback_args['post__not_in']   = wp_list_pluck( $popular_posts, 'ID' );
-		$fallback_query                  = new WP_Query( $fallback_args );
-		$popular_posts                   = array_merge( $popular_posts, $fallback_query->posts );
+	$heading = __( 'Lecturas recomendadas', 'caverna' );
+	if ( class_exists( 'WordPressPopularPosts\Query' ) ) {
+		$ranking = new WordPressPopularPosts\Query(
+			array(
+				'post_type' => 'post',
+				'range'     => 'last30days',
+				'order_by'  => 'views',
+				'limit'     => 4,
+				'exclude'   => implode( ',', $query_args['post__not_in'] ),
+			)
+		);
+		$ranked_ids = array_map( 'intval', wp_list_pluck( $ranking->get_posts(), 'id' ) );
+		if ( $ranked_ids ) {
+			$heading                = __( 'Más leídas', 'caverna' );
+			$query_args['post__in'] = $ranked_ids;
+			$query_args['orderby']  = 'post__in';
+			unset( $query_args['post__not_in'] );
+		}
 	}
+	$popular_posts = get_posts( $query_args );
 
 	if ( ! $popular_posts ) {
 		return;
 	}
 	?>
 	<section class="popular-inline home-section--popular" aria-labelledby="popular-inline-title">
-		<div class="home-section__header">
-			<div>
-				<p class="advertising-kicker"><?php esc_html_e( 'Lecturas recomendadas', 'caverna' ); ?></p>
-				<h2 id="popular-inline-title" class="section-title"><?php esc_html_e( 'Mas leidas y comentadas', 'caverna' ); ?></h2>
-				<p class="popular-inline__intro"><?php esc_html_e( 'Cuatro notas para seguir el pulso de la comunidad despues del newsletter.', 'caverna' ); ?></p>
-			</div>
-			<a class="read-more-link" href="<?php echo esc_url( get_permalink( get_option( 'page_for_posts' ) ) ? get_permalink( get_option( 'page_for_posts' ) ) : home_url( '/' ) ); ?>"><?php esc_html_e( 'Ver archivo', 'caverna' ); ?></a>
-		</div>
+		<h2 id="popular-inline-title" class="section-title"><?php echo esc_html( $heading ); ?></h2>
 		<div class="secondary-grid popular-inline__grid">
 			<?php
-			foreach ( array_slice( $popular_posts, 0, 4 ) as $post ) :
+			foreach ( $popular_posts as $post ) :
 				setup_postdata( $post );
 				get_template_part( 'template-parts/content', 'secondary' );
 			endforeach;

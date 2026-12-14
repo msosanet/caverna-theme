@@ -10,33 +10,22 @@
 	<h2 class="section-title" id="home-categories-title"><?php esc_html_e( 'Categorías', 'caverna' ); ?></h2>
 	<nav class="home-category-nav" aria-label="<?php esc_attr_e( 'Categorías de la portada', 'caverna' ); ?>">
 		<ul>
-			<?php foreach ( $args['categories'] as $category ) : ?>
+			<?php foreach ( $args['categories'] as $entry ) : ?>
+				<?php $category = $entry['term']; ?>
 				<li><a href="#categoria-<?php echo esc_attr( $category->slug ); ?>"><?php echo esc_html( wp_specialchars_decode( $category->name, ENT_QUOTES ) ); ?></a></li>
 			<?php endforeach; ?>
 		</ul>
 	</nav>
 	<div class="home-categories__grid">
-		<?php
-		$shown_post_ids = array();
-		$prioritize     = true;
-		?>
-		<?php foreach ( $args['categories'] as $category ) : ?>
+		<?php $prioritize = true; ?>
+		<?php foreach ( $args['categories'] as $entry ) : ?>
 			<?php
+			$category = $entry['term'];
 			$heading = wp_specialchars_decode( $category->name, ENT_QUOTES );
 			$card_id = 'categoria-' . $category->slug;
 			/* translators: %s: category name. */
 			$archive_label = sprintf( __( 'Ver todas las notas de %s', 'caverna' ), $heading );
-			$query         = array(
-				'category'       => (int) $category->term_id,
-				'posts_per_page' => 3,
-				'post__not_in'   => array_merge( $args['featured_ids'], $shown_post_ids ),
-			);
-			$posts_in_category = get_posts( $query );
-			if ( ! $posts_in_category && $args['featured_ids'] ) {
-				$query['post__not_in'] = $shown_post_ids;
-				$posts_in_category = get_posts( $query );
-			}
-			$shown_post_ids = array_merge( $shown_post_ids, wp_list_pluck( $posts_in_category, 'ID' ) );
+			$posts_in_category = $entry['posts'];
 			?>
 			<section class="home-category-card" id="<?php echo esc_attr( $card_id ); ?>" aria-labelledby="<?php echo esc_attr( $card_id . '-titulo' ); ?>" tabindex="-1">
 				<header class="home-category-card__header">

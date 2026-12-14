@@ -18,55 +18,50 @@ get_header();
 	<main id="primary" class="site-main">
 
 		<?php
-		$home_categories = array();
+		$home_categories   = array();
+		$category_post_ids = array();
 		if ( is_home() || is_front_page() ) {
 			foreach ( array( 'radio-caverna', 'cine-chill', 'enlace-cannabico', 'editoriales' ) as $category_slug ) {
 				$category = get_category_by_slug( $category_slug );
-				if ( $category && $category->count ) {
-					$home_categories[] = $category;
+				if ( ! $category || ! $category->count ) {
+					continue;
+				}
+				$posts_in_category = get_posts(
+					array(
+						'category'       => (int) $category->term_id,
+						'posts_per_page' => 3,
+						'post__not_in'   => $category_post_ids,
+					)
+				);
+				if ( $posts_in_category ) {
+					$home_categories[] = array( 'term' => $category, 'posts' => $posts_in_category );
+					$category_post_ids = array_merge( $category_post_ids, wp_list_pluck( $posts_in_category, 'ID' ) );
 				}
 			}
 		}
 
-		$principal_term = get_category_by_slug( 'principal' );
-		if ( ! $principal_term ) {
-			$principal_term = get_term_by( 'name', 'Principal', 'category' );
+		$featured_terms = array();
+		foreach ( array( 'Principal', 'Destacados' ) as $name ) {
+			$term = get_category_by_slug( sanitize_title( $name ) ) ?: get_term_by( 'name', $name, 'category' );
+			if ( $term ) {
+				$featured_terms[] = (int) $term->term_id;
+			}
 		}
 
-		$featured_term = get_category_by_slug( 'destacados' );
-		if ( ! $featured_term ) {
-			$featured_term = get_term_by( 'name', 'Destacados', 'category' );
-		}
-
-		$featured_ids    = array();
-		$principal_query = null;
-		$secondary_query = null;
-
-		if ( $featured_term ) {
-			$secondary_query = new WP_Query(
-				array(
-					'post_type'           => 'post',
-					'posts_per_page'      => 5,
-					'cat'                 => (int) $featured_term->term_id,
-					'ignore_sticky_posts' => 1,
-					'no_found_rows'       => true,
-				)
-			);
-			$featured_ids = wp_list_pluck( $secondary_query->posts, 'ID' );
-		}
-
-		if ( $principal_term ) {
-			$principal_query = new WP_Query(
+		$featured_query = null;
+		$editorial_ids  = $category_post_ids;
+		if ( $featured_terms ) {
+			$featured_query = new WP_Query(
 				array(
 					'post_type'           => 'post',
 					'posts_per_page'      => 3,
-					'cat'                 => (int) $principal_term->term_id,
-					'post__not_in'        => $featured_ids,
+					'category__in'        => $featured_terms,
+					'post__not_in'        => $category_post_ids,
 					'ignore_sticky_posts' => 1,
 					'no_found_rows'       => true,
 				)
 			);
-			$featured_ids = array_merge( $featured_ids, wp_list_pluck( $principal_query->posts, 'ID' ) );
+			$editorial_ids = array_merge( $editorial_ids, wp_list_pluck( $featured_query->posts, 'ID' ) );
 		}
 
 		caverna_radio_player( array( 'class_name' => 'caverna-radio-player--home' ) );
@@ -75,48 +70,24 @@ get_header();
 			get_template_part(
 				'template-parts/home-categories',
 				null,
-				array(
-					'categories'   => $home_categories,
-					'featured_ids' => $featured_ids,
-				)
+				array( 'categories' => $home_categories )
 			);
 		}
 
-		if ( $secondary_query && $secondary_query->have_posts() ) :
+		if ( $featured_query && $featured_query->have_posts() ) :
 			?>
-			<section class="home-featured home-featured--editorials content-layout">
+			<section class="home-featured content-layout" aria-labelledby="home-featured-title">
 				<header class="home-featured__header">
-					<p class="advertising-kicker"><?php esc_html_e( 'Para no perderse', 'caverna' ); ?></p>
-					<h2 class="section-title"><?php esc_html_e( 'Editoriales destacadas', 'caverna' ); ?></h2>
+					<h2 class="section-title" id="home-featured-title"><?php esc_html_e( 'Destacadas', 'caverna' ); ?></h2>
 				</header>
 				<div class="secondary-grid">
 					<?php
-					while ( $secondary_query->have_posts() ) :
-						$secondary_query->the_post();
+					while ( $featured_query->have_posts() ) :
+						$featured_query->the_post();
 						get_template_part( 'template-parts/content', 'secondary' );
 					endwhile;
 					?>
 				</div>
-			</section>
-			<?php
-		endif;
-
-		wp_reset_postdata();
-
-		if ( $principal_query && $principal_query->have_posts() ) :
-			?>
-			<section class="home-featured home-featured--principal content-layout">
-				<header class="home-featured__header">
-					<p class="advertising-kicker"><?php esc_html_e( 'Seleccion editorial', 'caverna' ); ?></p>
-					<h2 class="section-title"><?php esc_html_e( 'Destacadas', 'caverna' ); ?></h2>
-				</header>
-				<?php
-				while ( $principal_query->have_posts() ) :
-					$principal_query->the_post();
-
-					get_template_part( 'template-parts/content', 'featured' );
-				endwhile;
-				?>
 			</section>
 			<?php
 		endif;
@@ -129,7 +100,7 @@ get_header();
 				'post_type'           => 'post',
 				'posts_per_page'      => (int) get_option( 'posts_per_page', 10 ),
 				'paged'               => $paged,
-				'post__not_in'        => $featured_ids,
+				'orderby'             => array( 'date' => 'DESC', 'ID' => 'DESC' ),
 				'ignore_sticky_posts' => 1,
 			)
 		);
@@ -137,25 +108,20 @@ get_header();
 
 		<div class="content-layout content-layout--split">
 			<section class="home-latest">
-				<h2 class="section-title"><?php esc_html_e( 'Ultimas entradas', 'caverna' ); ?></h2>
+				<h2 class="section-title"><?php esc_html_e( 'Últimas entradas', 'caverna' ); ?></h2>
 				<div class="latest-list">
 					<?php
 					if ( $latest_query->have_posts() ) :
-						$latest_count         = 0;
-						$latest_seen_ids      = array();
-						$newsletter_rendered  = false;
-						$popular_rendered     = false;
+						$latest_count        = 0;
+						$newsletter_rendered = false;
 						while ( $latest_query->have_posts() ) :
 							$latest_query->the_post();
 							$latest_count++;
-							$latest_seen_ids[] = get_the_ID();
-							get_template_part( 'template-parts/content', 'list' );
+							get_template_part( 'template-parts/content', 'list', array( 'compact' => in_array( get_the_ID(), $editorial_ids, true ) ) );
 
 							if ( ! $newsletter_rendered && 2 === $latest_count ) :
 								caverna_newsletter_form( 'inline' );
 								$newsletter_rendered = true;
-								caverna_render_popular_posts_block( array_merge( $featured_ids, $latest_seen_ids ) );
-								$popular_rendered = true;
 							endif;
 
 							if ( 0 === $latest_count % 5 ) :
@@ -187,12 +153,6 @@ get_header();
 
 						if ( ! $newsletter_rendered && $latest_count > 0 ) :
 							caverna_newsletter_form( 'inline' );
-							caverna_render_popular_posts_block( array_merge( $featured_ids, $latest_seen_ids ) );
-							$popular_rendered = true;
-						endif;
-
-						if ( ! $popular_rendered && $latest_count > 0 ) :
-							caverna_render_popular_posts_block( array_merge( $featured_ids, $latest_seen_ids ) );
 						endif;
 					else :
 						get_template_part( 'template-parts/content', 'none' );
@@ -201,6 +161,9 @@ get_header();
 				</div>
 
 				<?php
+				wp_reset_postdata();
+				caverna_render_popular_posts_block( array_merge( $editorial_ids, wp_list_pluck( $latest_query->posts, 'ID' ) ) );
+
 				$inline_ad     = get_theme_mod( 'caverna_home_inline_ad', '' );
 				$inline_ad_own = get_theme_mod( 'caverna_home_inline_ad_own', '' );
 				$inline_pick   = caverna_pick_ad( $inline_ad, caverna_sponsor_slot( 'horizontal', $inline_ad_own ) );

@@ -4,14 +4,16 @@
  *
  * @package caverna
  */
+
+$compact = ! empty( $args['compact'] );
 ?>
 
-<article id="post-<?php the_ID(); ?>" <?php post_class( 'latest-item' ); ?>>
-	<?php if ( has_post_thumbnail() ) : ?>
+<article id="latest-post-<?php the_ID(); ?>" <?php post_class( $compact ? 'latest-item latest-item--compact' : 'latest-item' ); ?>>
+	<?php if ( ! $compact && has_post_thumbnail() ) : ?>
 		<a class="latest-thumb" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
 			<?php the_post_thumbnail( 'thumbnail' ); ?>
 		</a>
-	<?php else : ?>
+	<?php elseif ( ! $compact ) : ?>
 		<?php caverna_post_visual_fallback( 'post-visual-fallback--latest' ); ?>
 	<?php endif; ?>
 	<div class="latest-content">
@@ -24,9 +26,11 @@
 				</div>
 			<?php endif; ?>
 		</header>
-		<div class="entry-summary">
-			<?php the_excerpt(); ?>
-		</div>
-		<a class="read-more-link" href="<?php the_permalink(); ?>"><?php esc_html_e( 'Leer nota completa', 'caverna' ); ?></a>
+		<?php if ( ! $compact ) : ?>
+			<div class="entry-summary">
+				<?php the_excerpt(); ?>
+			</div>
+			<a class="read-more-link" href="<?php the_permalink(); ?>"><?php esc_html_e( 'Leer nota completa', 'caverna' ); ?></a>
+		<?php endif; ?>
 	</div>
 </article>

@@ -74,3 +74,21 @@ function caverna_service_page_description( $description, $args = null ) {
 	}
 }
 add_filter( 'the_seo_framework_generated_description', 'caverna_service_page_description', 10, 2 );
+
+function caverna_redirect_previous_post_path() {
+	if ( ! isset( $_SERVER['REQUEST_URI'], $_SERVER['REQUEST_METHOD'] ) || ! in_array( $_SERVER['REQUEST_METHOD'], array( 'GET', 'HEAD' ), true ) ) {
+		return;
+	}
+	$path = untrailingslashit( (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ) );
+	$paths = get_option( 'caverna_previous_post_paths', array() );
+	$id    = (int) ( $paths[ $path ] ?? 0 );
+	if ( ! $id || 'publish' !== get_post_status( $id ) ) {
+		return;
+	}
+
+	$url = get_permalink( $id );
+	if ( $url && $path !== untrailingslashit( (string) wp_parse_url( $url, PHP_URL_PATH ) ) && wp_safe_redirect( $url, 301, 'CavernaRadio' ) ) {
+		exit;
+	}
+}
+add_action( 'template_redirect', 'caverna_redirect_previous_post_path', 1 );

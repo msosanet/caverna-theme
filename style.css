@@ -1310,6 +1310,10 @@ textarea:focus-visible {
 	border-bottom: 1px solid var(--color-border);
 }
 
+.latest-item--compact {
+	padding-block: 0.8rem;
+}
+
 .latest-content {
 	max-width: 72ch;
 	min-width: 0;
