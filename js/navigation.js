@@ -18,7 +18,6 @@
 	}
 
 	const mobile = window.matchMedia( '(max-width: 47.9375em)' );
-	header.classList.add( 'is-menu-ready' );
 
 	function setOpen( open, returnFocus ) {
 		header.classList.toggle( 'is-menu-open', open );

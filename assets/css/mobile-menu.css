@@ -43,7 +43,7 @@
 		line-height: 1.15;
 	}
 
-	.site-header.is-menu-ready .menu-toggle {
+	.caverna-menu-js .site-header .menu-toggle {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -114,7 +114,7 @@
 		background: linear-gradient(150deg, #211121, #100910 75%);
 	}
 
-	.site-header.is-menu-ready:not(.is-menu-open) .site-header-navigation {
+	.caverna-menu-js .site-header:not(.is-menu-open) .site-header-navigation {
 		display: none;
 	}
 
