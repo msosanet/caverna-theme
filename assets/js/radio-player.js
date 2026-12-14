@@ -221,22 +221,22 @@
 			player.classList.toggle('is-loading', 'loading' === state);
 			player.classList.toggle('has-error', 'error' === state);
 
-			if (status) {
-				status.textContent = stateText(state);
+			var nextStatus = stateText(state);
+			if (status && status.textContent !== nextStatus) {
+				status.textContent = nextStatus;
 			}
 
 			if (button) {
 				button.setAttribute('aria-label', stateLabel(state));
-				button.setAttribute('aria-pressed', 'playing' === state ? 'true' : 'false');
 			}
 		}
 
 		function syncState(state) {
 			playerState = state;
+			updateFixedVisibility();
 			getPlayers().forEach(function (player) {
 				setState(player, state);
 			});
-			updateFixedVisibility();
 		}
 
 		function applyVolume(player, volume) {
@@ -272,6 +272,9 @@
 
 		function updateFixedVisibility() {
 			var fixedPlayer = document.querySelector('.caverna-radio-player--fixed');
+			if (!fixedPlayer) {
+				return;
+			}
 			var mainPlayers = getPlayers().filter(function (player) {
 				return !player.classList.contains('caverna-radio-player--fixed');
 			});
@@ -280,21 +283,21 @@
 
 				return rect.bottom > 80 && rect.top < window.innerHeight - 80;
 			});
-			var shouldShow = fixedPlayer && (mainPlayers.length ? !hasVisibleMain : 'playing' === playerState || 'loading' === playerState);
+			var shouldShow = fixedPlayer.contains(document.activeElement) ||
+				(mainPlayers.length ? !hasVisibleMain : 'playing' === playerState || 'loading' === playerState);
 			var shouldShowBubble = shouldShow && fixedCollapsed;
-
-			if (!fixedPlayer) {
-				return;
-			}
 
 			if (!shouldShow && fixedCollapsed) {
 				fixedCollapsed = false;
 			}
 
 			var fixedTrack = fixedPlayer.querySelector('[data-radio-track]');
-			if (fixedTrack) {
-				fixedTrack.setAttribute('aria-live', shouldShow && !fixedCollapsed && !mainPlayers.length ? 'polite' : 'off');
-			}
+			var fixedStatus = fixedPlayer.querySelector('.caverna-radio-player__status');
+			var expandButton = fixedPlayer.querySelector('[data-radio-expand]');
+			var live = shouldShow && !fixedCollapsed && !mainPlayers.length ? 'polite' : 'off';
+			fixedTrack.setAttribute('aria-live', live);
+			fixedStatus.setAttribute('aria-live', live);
+			expandButton.setAttribute('aria-expanded', String(shouldShow && !fixedCollapsed));
 
 			fixedPlayer.classList.toggle('is-visible', shouldShow && !fixedCollapsed);
 			fixedPlayer.classList.toggle('is-bubble-visible', shouldShowBubble);
@@ -377,7 +380,6 @@
 			}
 
 			player.dataset.cavernaRadioReady = 'true';
-			button.setAttribute('aria-pressed', 'false');
 			applyVolume(player, getStoredVolume());
 
 			if (volumeRange) {
@@ -403,6 +405,9 @@
 			}
 
 			if (expandButton) {
+				player.addEventListener('focusout', function () {
+					window.requestAnimationFrame(updateFixedVisibility);
+				});
 				expandButton.addEventListener('click', function () {
 					var moveFocus = document.activeElement === expandButton;
 					fixedCollapsed = false;

@@ -12,29 +12,38 @@
 	var status = panel.querySelector('[data-sponsor-status]');
 	var report = panel.querySelector('[data-sponsor-report]');
 	var login = panel.querySelector('[data-sponsor-login]');
-	var loadingText = status.textContent;
 	var sequence = 0;
+
+	function announce(message, visuallyHidden) {
+		status.classList.toggle('screen-reader-text', Boolean(visuallyHidden));
+		status.textContent = message;
+	}
 
 	function loadReport() {
 		var request = ++sequence;
 		var body = new URLSearchParams(new FormData(filters));
 		body.set('action', 'caverna_sponsor_report');
-		status.textContent = loadingText;
+		announce(status.dataset.loading);
 		login.hidden = true;
 		report.hidden = true;
+		report.setAttribute('aria-busy', 'true');
 
 		fetch(panel.dataset.endpoint, { method: 'POST', credentials: 'same-origin', cache: 'no-store', body: body }).then(function (response) {
 			if (request !== sequence) {
 				return null;
 			}
 			if (response.status === 401) {
-				status.textContent = '';
+				var restoreFocus = filters.contains(document.activeElement);
+				announce('');
 				login.hidden = false;
 				filters.hidden = true;
+				if (restoreFocus) {
+					login.querySelector('a').focus();
+				}
 				return null;
 			}
 			if (response.status === 403) {
-				status.textContent = panel.dataset.unassigned;
+				announce(panel.dataset.unassigned);
 				return null;
 			}
 			if (!response.ok) {
@@ -61,10 +70,14 @@
 			filters.hidden = false;
 			report.innerHTML = data.html;
 			report.hidden = false;
-			status.textContent = '';
+			announce(panel.dataset.updated, true);
 		}).catch(function () {
 			if (request === sequence) {
-				status.textContent = panel.dataset.error;
+				announce(panel.dataset.error);
+			}
+		}).finally(function () {
+			if (request === sequence) {
+				report.setAttribute('aria-busy', 'false');
 			}
 		});
 	}

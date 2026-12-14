@@ -8,23 +8,24 @@
 $stream_url = caverna_radio_stream_url();
 $class_name = isset( $args['class_name'] ) ? sanitize_html_class( $args['class_name'] ) : '';
 $radio_page = get_page_by_path( 'radio' );
-$volume_id  = wp_unique_id( 'caverna-radio-volume-' );
 $now        = caverna_radio_now_playing_data();
 $is_fixed   = false !== strpos( $class_name, 'caverna-radio-player--fixed' );
+$volume_id  = wp_unique_id( $is_fixed ? 'caverna-radio-fixed-volume-' : 'caverna-radio-volume-' );
+$content_id = $is_fixed ? 'caverna-radio-fixed-controls' : '';
 ?>
 
 <section class="caverna-radio-player <?php echo esc_attr( $class_name ); ?>" data-stream-url="<?php echo esc_url( $stream_url ); ?>" aria-label="<?php esc_attr_e( 'Caverna Radio en vivo', 'caverna' ); ?>">
 	<?php if ( $is_fixed ) : ?>
 		<?php $bubble_logo = has_custom_logo() ? wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'thumbnail' ) : ''; ?>
-		<button class="caverna-radio-player__collapse" type="button" aria-label="<?php esc_attr_e( 'Minimizar reproductor', 'caverna' ); ?>" data-radio-collapse>
+		<button class="caverna-radio-player__collapse" type="button" aria-label="<?php esc_attr_e( 'Minimizar reproductor', 'caverna' ); ?>" aria-controls="<?php echo esc_attr( $content_id ); ?>" data-radio-collapse>
 			<span class="caverna-radio-close-icon" aria-hidden="true"></span>
 		</button>
-		<button class="caverna-radio-player__bubble" type="button" aria-label="<?php esc_attr_e( 'Abrir reproductor de Caverna Radio', 'caverna' ); ?>" data-radio-expand>
+		<button class="caverna-radio-player__bubble" type="button" aria-label="<?php esc_attr_e( 'Abrir reproductor de Caverna Radio', 'caverna' ); ?>" aria-controls="<?php echo esc_attr( $content_id ); ?>" aria-expanded="false" data-radio-expand>
 			<img src="<?php echo esc_url( $bubble_logo ?: caverna_optimized_logo_url() ); ?>" width="48" height="48" alt="" decoding="async">
 		</button>
 	<?php endif; ?>
 
-	<div class="caverna-radio-player__content">
+	<div class="caverna-radio-player__content"<?php if ( $content_id ) : ?> id="<?php echo esc_attr( $content_id ); ?>"<?php endif; ?>>
 		<div class="caverna-radio-player__info">
 			<div class="caverna-radio-player__artwork" data-radio-artwork <?php echo empty( $now['artwork'] ) ? 'hidden' : ''; ?>>
 				<?php if ( ! empty( $now['artwork'] ) ) : ?>
@@ -50,7 +51,7 @@ $is_fixed   = false !== strpos( $class_name, 'caverna-radio-player--fixed' );
 					</aside>
 				</div>
 				<p class="caverna-radio-player__subtitle" data-radio-program><?php echo esc_html( $now['program'] ); ?></p>
-				<p class="caverna-radio-player__status" aria-live="polite"><?php esc_html_e( 'Pausado', 'caverna' ); ?></p>
+				<p class="caverna-radio-player__status" aria-live="<?php echo $is_fixed ? 'off' : 'polite'; ?>" aria-atomic="true"><?php esc_html_e( 'Pausado', 'caverna' ); ?></p>
 				<?php if ( ! $is_fixed && $radio_page instanceof WP_Post && ! is_page( 'radio' ) ) : ?>
 					<a class="caverna-radio-player__link" href="<?php echo esc_url( get_permalink( $radio_page ) ); ?>"><?php esc_html_e( 'Ir a la radio', 'caverna' ); ?></a>
 				<?php endif; ?>

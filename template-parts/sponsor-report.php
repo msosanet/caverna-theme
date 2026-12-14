@@ -39,9 +39,9 @@ $started   = get_option( 'caverna_ad_metrics_started' );
 			<div><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo esc_html( $value ); ?></dd></div>
 		<?php endforeach; ?>
 	</dl>
-	<div class="sponsor-panel__table">
+	<div class="sponsor-panel__table" role="region" aria-labelledby="sponsor-format-caption" tabindex="0">
 		<table>
-			<caption class="screen-reader-text"><?php esc_html_e( 'Rendimiento por formato', 'caverna' ); ?></caption>
+			<caption class="screen-reader-text" id="sponsor-format-caption"><?php esc_html_e( 'Rendimiento por formato', 'caverna' ); ?></caption>
 			<thead><tr><th scope="col"><?php esc_html_e( 'Formato', 'caverna' ); ?></th><th scope="col"><?php esc_html_e( 'Impresiones', 'caverna' ); ?></th><th scope="col"><?php esc_html_e( 'Clics', 'caverna' ); ?></th><th scope="col"><?php esc_html_e( 'Cierres', 'caverna' ); ?></th></tr></thead>
 			<tbody>
 				<?php foreach ( $labels as $format => $label ) : ?>

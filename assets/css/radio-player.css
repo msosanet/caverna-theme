@@ -449,6 +449,11 @@
 	outline-offset: 3px;
 }
 
+.caverna-radio-player--fixed .caverna-radio-player__collapse:focus-visible {
+	outline: 2px solid var(--radio-lcd);
+	outline-offset: 3px;
+}
+
 .caverna-radio-player--fixed .caverna-radio-player__bubble img {
 	display: block;
 	width: 100%;
@@ -570,7 +575,7 @@
 @media (prefers-reduced-motion: reduce) {
 	.caverna-radio-player__track.has-track-overflow {
 		overflow-x: auto;
-		scrollbar-width: none;
+		scrollbar-width: thin;
 	}
 
 	.caverna-radio-player__track.has-track-overflow .caverna-radio-player__track-text {

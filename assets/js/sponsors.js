@@ -182,12 +182,18 @@
 
 	function hidePopup() {
 		if (shownPopup) {
+			var player = shownPopup.closest('.caverna-radio-player');
+			var play = player.querySelector('.caverna-radio-player__button');
+			var restoreFocus = shownPopup.contains(document.activeElement);
 			if (metrics) {
 				metrics.unmount(shownPopup.querySelector('a'));
 			}
 			shownPopup.hidden = true;
-			shownPopup.closest('.caverna-radio-player').classList.remove('has-sponsor-popup');
+			player.classList.remove('has-sponsor-popup');
 			shownPopup = null;
+			if (restoreFocus && play && play.getClientRects().length && window.getComputedStyle(play).visibility === 'visible') {
+				play.focus({ preventScroll: true });
+			}
 		}
 	}
 
@@ -197,8 +203,12 @@
 			var anchor = anchors[index];
 			var rect = anchor.getBoundingClientRect();
 			var popupHeight = Math.min(rect.width, 320) / 2 + 58;
+			var popup = anchor.querySelector('[data-sponsor-popup]');
+			if (!popup || (anchor.contains(document.activeElement) && !popup.contains(document.activeElement))) {
+				continue;
+			}
 			if (rect.width > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight && rect.bottom >= popupHeight && window.getComputedStyle(anchor).visibility === 'visible') {
-				return anchor.querySelector('[data-sponsor-popup]');
+				return popup;
 			}
 		}
 		return null;
@@ -259,17 +269,12 @@
 		if (!shownPopup) {
 			return;
 		}
-		var focused = shownPopup.contains(document.activeElement);
-		var play = shownPopup.closest('.caverna-radio-player').querySelector('.caverna-radio-player__button');
 		if (metrics) {
 			metrics.interact(shownPopup.querySelector('a'), 'dismiss');
 		}
 		savePopupCooldown(activeCampaign.id);
 		activeCampaign = null;
 		hidePopup();
-		if (focused && play) {
-			play.focus({ preventScroll: true });
-		}
 		queuePopup();
 	}
 
@@ -337,7 +342,13 @@
 		});
 		document.addEventListener('keydown', function (event) {
 			if (event.key === 'Escape' && shownPopup && shownPopup.contains(event.target)) {
+				event.preventDefault();
 				dismissPopup();
+			}
+		});
+		document.addEventListener('focusout', function (event) {
+			if (event.target.closest('[data-sponsor-anchor]')) {
+				queuePopup();
 			}
 		});
 		document.addEventListener('caverna:page-load', function () {

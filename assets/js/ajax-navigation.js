@@ -102,7 +102,7 @@
 		}
 	}
 
-	function replaceView(html, url) {
+	function replaceView(html) {
 		var nextDocument = parser.parseFromString(html, 'text/html');
 		var currentView = document.querySelector(viewSelector);
 		var nextView = nextDocument.querySelector(viewSelector);
@@ -113,8 +113,7 @@
 
 		currentView.replaceWith(nextView);
 		updateDocumentMeta(nextDocument);
-		runPageScripts();
-		scrollToHash(url.hash);
+		return nextView;
 	}
 
 	function navigateTo(url, options) {
@@ -125,7 +124,8 @@
 			activeController.abort();
 		}
 
-		activeController = new AbortController();
+		var controller = new AbortController();
+		activeController = controller;
 		setLoading(true);
 
 		return fetch(targetUrl.href, {
@@ -133,7 +133,7 @@
 			headers: {
 				'X-Requested-With': 'fetch',
 			},
-			signal: activeController.signal,
+			signal: controller.signal,
 		}).then(function (response) {
 			if (!response.ok) {
 				throw new Error('HTTP ' + response.status);
@@ -141,20 +141,33 @@
 
 			return response.text();
 		}).then(function (html) {
-			replaceView(html, targetUrl);
+			if (controller !== activeController) {
+				return;
+			}
+			var view = replaceView(html);
 
 			if (shouldPush) {
 				window.history.pushState({ cavernaAjax: true }, '', targetUrl.href);
 			}
+			runPageScripts();
+			scrollToHash(targetUrl.hash);
+			var heading = targetUrl.hash ? document.getElementById(decodeURIComponent(targetUrl.hash.slice(1))) : view.querySelector('main h1, main h2');
+			var focusTarget = heading || view.querySelector('main') || view;
+			if (focusTarget.tabIndex < 0 && !focusTarget.hasAttribute('tabindex')) {
+				focusTarget.setAttribute('tabindex', '-1');
+			}
+			focusTarget.focus({ preventScroll: true });
 		}).catch(function (error) {
-			if ('AbortError' === error.name) {
+			if ('AbortError' === error.name || controller !== activeController) {
 				return;
 			}
 
 			window.location.href = targetUrl.href;
 		}).finally(function () {
-			setLoading(false);
-			activeController = null;
+			if (controller === activeController) {
+				setLoading(false);
+				activeController = null;
+			}
 		});
 	}
 

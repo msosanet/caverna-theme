@@ -66,6 +66,12 @@
 		-webkit-tap-highlight-color: rgba(240, 0, 184, 0.22);
 	}
 
+	.site-header .menu-toggle:focus-visible,
+	.mobile-menu-search .search-submit:focus-visible {
+		outline: 2px solid var(--color-accent-2);
+		outline-offset: 3px;
+	}
+
 	.menu-toggle__icon {
 		position: relative;
 		display: inline-block;
