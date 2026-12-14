@@ -2061,6 +2061,7 @@ if ( is_admin() ) {
 	require get_template_directory() . '/inc/sponsor-admin.php';
 	require get_template_directory() . '/inc/sponsor-admin-report.php';
 	require get_template_directory() . '/inc/commercial-agenda.php';
+	require get_template_directory() . '/inc/radio-library.php';
 }
 
 /**
