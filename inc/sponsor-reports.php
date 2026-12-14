@@ -10,6 +10,14 @@ function caverna_ad_metrics_table() {
 	return $wpdb->prefix . 'caverna_ad_events';
 }
 
+function caverna_house_ad_locations() {
+	return array(
+		'house_header' => __( 'Encabezado', 'caverna' ),
+		'house_home'   => __( 'Portada, dentro y debajo de Últimas', 'caverna' ),
+		'house_side'   => __( 'Barra lateral', 'caverna' ),
+	);
+}
+
 function caverna_ad_metrics_install() {
 	if ( '1' === get_option( 'caverna_ad_metrics_schema' ) ) {
 		return;
@@ -84,10 +92,11 @@ function caverna_ad_metrics_collect() {
 	$token   = caverna_ad_request_string( 'token' );
 
 	$is_site = 'site' === $format && ! $sponsor && in_array( $kind, array( 'page_view', 'radio_start' ), true );
+	$is_house = ! $sponsor && isset( caverna_house_ad_locations()[ $format ] ) && in_array( $kind, array( 'view', 'click' ), true );
 	$is_ad   = $sponsor && isset( caverna_sponsor_formats()[ $format ] ) &&
 		( in_array( $kind, array( 'view', 'click' ), true ) || ( 'popup' === $format && 'dismiss' === $kind ) );
 
-	if ( ! preg_match( '/^[a-f0-9]{32}$/D', $key ) || ( ! $is_site && ! $is_ad ) || ! caverna_ad_metrics_token_valid( $sponsor, $format, $token ) ) {
+	if ( ! preg_match( '/^[a-f0-9]{32}$/D', $key ) || ( ! $is_site && ! $is_house && ! $is_ad ) || ! caverna_ad_metrics_token_valid( $sponsor, $format, $token ) ) {
 		wp_send_json_error( null, 400 );
 	}
 	if ( $is_ad && ( 'caverna_sponsor' !== get_post_type( $sponsor ) || 'running' !== caverna_sponsor_state( $sponsor ) ) ) {
@@ -95,6 +104,9 @@ function caverna_ad_metrics_collect() {
 	}
 	if ( ! caverna_ad_metrics_record( $key, $kind, $sponsor, $format ) ) {
 		wp_send_json_error( null, 503 );
+	}
+	if ( $is_house && ! get_option( 'caverna_house_metrics_started' ) ) {
+		add_option( 'caverna_house_metrics_started', current_time( 'Y-m-d' ), '', false );
 	}
 	wp_send_json_success();
 }
@@ -123,14 +135,21 @@ function caverna_reporting_sponsors( $user ) {
 }
 
 function caverna_ad_metrics_counts( $sponsor, $from, $through ) {
+	$counts = caverna_ad_metrics_totals( array( $sponsor ), $from, $through );
+	return null === $counts ? null : ( $counts[ $sponsor ] ?? array() );
+}
+
+function caverna_ad_metrics_totals( $sponsors, $from, $through ) {
 	global $wpdb;
-	$table = caverna_ad_metrics_table();
-	$rows  = $wpdb->get_results(
+	if ( ! $sponsors ) {
+		return array();
+	}
+	$table        = caverna_ad_metrics_table();
+	$placeholders = implode( ', ', array_fill( 0, count( $sponsors ), '%d' ) );
+	$rows         = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT format,event_kind,COUNT(*) AS total FROM $table WHERE sponsor_id=%d AND event_date BETWEEN %s AND %s GROUP BY format,event_kind",
-			$sponsor,
-			$from,
-			$through
+			"SELECT sponsor_id,format,event_kind,COUNT(*) AS total FROM $table WHERE sponsor_id IN ($placeholders) AND event_date BETWEEN %s AND %s GROUP BY sponsor_id,format,event_kind",
+			array_merge( $sponsors, array( $from, $through ) )
 		),
 		ARRAY_A
 	);
@@ -139,9 +158,15 @@ function caverna_ad_metrics_counts( $sponsor, $from, $through ) {
 	}
 	$counts = array();
 	foreach ( $rows as $row ) {
-		$counts[ $row['format'] ][ $row['event_kind'] ] = (int) $row['total'];
+		$counts[ (int) $row['sponsor_id'] ][ $row['format'] ][ $row['event_kind'] ] = (int) $row['total'];
 	}
 	return $counts;
+}
+
+function caverna_ad_metrics_period( $days ) {
+	$days  = in_array( $days, array( 7, 30, 90 ), true ) ? $days : 30;
+	$today = new DateTimeImmutable( 'today', wp_timezone() );
+	return array( $days, $today->modify( '-' . ( $days - 1 ) . ' days' )->format( 'Y-m-d' ), $today->format( 'Y-m-d' ) );
 }
 
 function caverna_sponsor_report_ajax() {
@@ -157,11 +182,7 @@ function caverna_sponsor_report_ajax() {
 		wp_send_json_error( null, 403 );
 	}
 	$id    = $id ? $id : $allowed[0];
-	$days  = absint( caverna_ad_request_string( 'days' ) );
-	$days  = in_array( $days, array( 7, 30, 90 ), true ) ? $days : 30;
-	$today = new DateTimeImmutable( 'today', wp_timezone() );
-	$from  = $today->modify( '-' . ( $days - 1 ) . ' days' )->format( 'Y-m-d' );
-	$until = $today->format( 'Y-m-d' );
+	list( , $from, $until ) = caverna_ad_metrics_period( absint( caverna_ad_request_string( 'days' ) ) );
 	$stats = caverna_ad_metrics_counts( $id, $from, $until );
 	$site  = caverna_ad_metrics_counts( 0, $from, $until );
 	if ( null === $stats || null === $site ) {

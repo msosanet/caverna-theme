@@ -134,6 +134,9 @@
 			var fallback = placement.querySelector('[data-sponsor-fallback]');
 			fallback.hidden = false;
 			placement.hidden = !fallback.hasChildNodes();
+			if (metrics && metrics.updateHouse) {
+				metrics.updateHouse(fallback);
+			}
 		}
 	}
 
@@ -166,8 +169,12 @@
 			showCreative(link, pool[index], true, format, null, function () {
 				slot.hidden = false;
 				if (placement) {
-					placement.querySelector('[data-sponsor-fallback]').hidden = true;
+					var fallback = placement.querySelector('[data-sponsor-fallback]');
+					fallback.hidden = true;
 					placement.hidden = false;
+					if (metrics && metrics.updateHouse) {
+						metrics.updateHouse(fallback);
+					}
 				}
 			});
 		});
@@ -290,7 +297,7 @@
 				serverOffset = payload.data.serverTime * 1000 - lastFetch;
 			}
 			if (metrics) {
-				metrics.configure(window.cavernaSponsors.collector, payload.data.siteToken);
+				metrics.configure(window.cavernaSponsors.collector, payload.data.siteToken, payload.data.houseTokens);
 			}
 			if (firstLoad) {
 				Object.keys(offsets).forEach(function (format) {

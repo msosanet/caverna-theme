@@ -127,7 +127,7 @@ get_header();
 							if ( 0 === $latest_count % 5 ) :
 								$inline_ad     = get_theme_mod( 'caverna_home_inline_ad', '' );
 								$inline_ad_own = get_theme_mod( 'caverna_home_inline_ad_own', '' );
-								$inline_pick   = caverna_sponsor_slot( 'horizontal', $inline_ad_own, $inline_ad, caverna_default_ad() );
+								$inline_pick   = caverna_sponsor_slot( 'horizontal', $inline_ad_own, $inline_ad, caverna_default_ad(), 'house_home' );
 								if ( ! empty( $inline_pick ) ) :
 									?>
 									<div class="home-ad">
@@ -171,7 +171,7 @@ get_header();
 				} elseif ( ! $inline_ad && ! $inline_ad_own && is_customize_preview() ) {
 					$widget_ad = '<div class="ad-placeholder ad-placeholder--leaderboard" aria-hidden="true">' . esc_html__( 'Espacio publicidad (728x90)', 'caverna' ) . '</div>';
 				}
-				$inline_pick = caverna_sponsor_slot( 'horizontal', $inline_ad_own, $inline_ad, $widget_ad );
+				$inline_pick = caverna_sponsor_slot( 'horizontal', $inline_ad_own, $inline_ad, $widget_ad, $inline_ad_own ? 'house_home' : '' );
 				?>
 				<section class="home-ad">
 					<div class="ad-banner ad-banner--leaderboard">

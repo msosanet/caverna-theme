@@ -7,6 +7,7 @@
 	var visited = new WeakSet();
 	var endpoint = '';
 	var siteToken = '';
+	var houseTokens = {};
 	var radioStarts = [];
 
 	function occurrence() {
@@ -68,7 +69,7 @@
 	}, { threshold: 0.5 }) : null;
 
 	function unmount(link) {
-		var image = link && link.querySelector('img');
+		var image = link && (link.matches('img') ? link : link.querySelector('img'));
 		var record = image && mounted.get(image);
 		if (record) {
 			stopWatching(image, record);
@@ -77,12 +78,12 @@
 	}
 
 	function mount(link, format, campaign, key) {
-		var image = link && link.querySelector('img');
+		var image = link && (link.matches('img') ? link : link.querySelector('img'));
 		if (!image || !campaign.token) {
 			return;
 		}
 		var old = mounted.get(image);
-		if (old && old.id === campaign.id && old.src === campaign.src && (!key || key === old.key)) {
+		if (old && old.format === format && old.id === campaign.id && old.src === campaign.src && (!key || key === old.key)) {
 			old.token = campaign.token;
 			return;
 		}
@@ -95,6 +96,32 @@
 			image.addEventListener('load', record.loaded);
 			observer.observe(image);
 		}
+	}
+
+	function updateHouse(area) {
+		var format = area.dataset.cavernaHouseAd;
+		var token = houseTokens[format];
+		if (!token) {
+			return;
+		}
+		var targets = new Set();
+		area.querySelectorAll('img').forEach(function (image) {
+			var link = image.closest('a[href]');
+			var target = link && area.contains(link) ? link : image;
+			if (targets.has(target)) {
+				return;
+			}
+			targets.add(target);
+			if (area.hidden) {
+				unmount(target);
+			} else {
+				mount(target, format, { id: 0, src: image.getAttribute('src'), token: token });
+			}
+		});
+	}
+
+	function scanHouse() {
+		document.querySelectorAll('[data-caverna-house-ad]').forEach(updateHouse);
 	}
 
 	function interact(link, kind) {
@@ -121,7 +148,7 @@
 		if (event.type === 'auxclick' && event.button !== 1) {
 			return;
 		}
-		interact(event.target.closest('a[rel~="sponsored"][href]'), 'click');
+		interact(event.target.closest('a[rel~="sponsored"][href], [data-caverna-house-ad] a[href]'), 'click');
 	}
 
 	document.addEventListener('click', click);
@@ -133,6 +160,7 @@
 			}
 		});
 		pageView();
+		scanHouse();
 	});
 	document.addEventListener('visibilitychange', function () {
 		watching.forEach(function (image) { schedule(image, mounted.get(image)); });
@@ -150,10 +178,12 @@
 	});
 
 	window.cavernaSponsorMetrics = {
-		configure: function (url, token) {
+		configure: function (url, token, institutionalTokens) {
 			endpoint = url;
 			siteToken = token;
+			houseTokens = institutionalTokens || {};
 			pageView();
+			scanHouse();
 			if (siteToken) {
 				radioStarts.forEach(function (key) {
 					send('radio_start', { id: 0, format: 'site', key: key, token: siteToken });
@@ -165,5 +195,6 @@
 		mount: mount,
 		unmount: unmount,
 		interact: interact,
+		updateHouse: updateHouse,
 	};
 }());

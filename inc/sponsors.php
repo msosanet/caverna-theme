@@ -264,18 +264,21 @@ function caverna_sponsor_catalog() {
 	return $catalog;
 }
 
-function caverna_sponsor_slot( $format, $own, $external = '', $default = '' ) {
+function caverna_sponsor_slot( $format, $own, $external = '', $default = '', $location = '' ) {
 	$external = trim( (string) $external );
 	if ( $external && wp_rand( 0, 1 ) ) {
 		return $external;
 	}
-	$fallback = trim( (string) $own ) ?: ( $external ?: $default );
+	$own       = trim( (string) $own );
+	$fallback  = $own ?: ( $external ?: $default );
+	$house_tag = $fallback && ( $own || ! $external ) && isset( caverna_house_ad_locations()[ $location ] ) ? ' data-caverna-house-ad="' . esc_attr( $location ) . '"' : '';
 	return sprintf(
-		'<div data-sponsor-placement%1$s><div data-sponsor-fallback>%2$s</div><div class="caverna-sponsor-slot caverna-sponsor-slot--%3$s" data-sponsor-slot="%3$s" aria-label="%4$s" role="group" hidden><a rel="sponsored"><img alt="" loading="lazy" decoding="async"></a></div></div>',
+		'<div data-sponsor-placement%1$s><div data-sponsor-fallback%5$s>%2$s</div><div class="caverna-sponsor-slot caverna-sponsor-slot--%3$s" data-sponsor-slot="%3$s" aria-label="%4$s" role="group" hidden><a rel="sponsored"><img alt="" loading="lazy" decoding="async"></a></div></div>',
 		$fallback ? '' : ' hidden',
 		$fallback,
 		esc_attr( $format ),
-		esc_attr__( 'Publicidad', 'caverna' )
+		esc_attr__( 'Publicidad', 'caverna' ),
+		$house_tag
 	);
 }
 
@@ -284,6 +287,10 @@ function caverna_sponsors_ajax() {
 	$data               = caverna_sponsor_catalog();
 	$data['siteToken']   = caverna_ad_metrics_token( 0, 'site' );
 	$data['serverTime']  = time();
+	$data['houseTokens'] = array();
+	foreach ( array_keys( caverna_house_ad_locations() ) as $location ) {
+		$data['houseTokens'][ $location ] = caverna_ad_metrics_token( 0, $location );
+	}
 	wp_send_json_success( $data );
 }
 add_action( 'wp_ajax_caverna_sponsors', 'caverna_sponsors_ajax' );

@@ -2057,6 +2057,7 @@ require get_template_directory() . '/inc/sponsor-reports.php';
 require get_template_directory() . '/inc/commercial.php';
 if ( is_admin() ) {
 	require get_template_directory() . '/inc/sponsor-admin.php';
+	require get_template_directory() . '/inc/sponsor-admin-report.php';
 	require get_template_directory() . '/inc/commercial-agenda.php';
 }
 
