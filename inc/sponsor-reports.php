@@ -194,6 +194,16 @@ function caverna_sponsor_panel_url() {
 	return home_url( '/panel-auspiciantes/' );
 }
 
+function caverna_sponsor_panel_nocache() {
+	if ( is_page( 'panel-auspiciantes' ) ) {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
+	}
+}
+add_action( 'template_redirect', 'caverna_sponsor_panel_nocache', 0 );
+
 function caverna_advertiser_login( $redirect, $requested, $user ) {
 	if ( $user instanceof WP_User && in_array( 'caverna_advertiser', $user->roles, true ) && ! user_can( $user, 'manage_options' ) ) {
 		return caverna_sponsor_panel_url();
