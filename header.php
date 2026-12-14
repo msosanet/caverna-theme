@@ -81,10 +81,7 @@
 		if ( $show_header_ad ) {
 			$header_ad_code = get_theme_mod( 'caverna_header_ad_code', '' );
 			$header_ad_own  = get_theme_mod( 'caverna_header_ad_own', '' );
-			$header_ad      = caverna_pick_ad( $header_ad_code, caverna_sponsor_slot( 'horizontal', $header_ad_own ) );
-			if ( empty( $header_ad ) ) {
-				$header_ad = caverna_default_ad( 'horizontal', 'eager' );
-			}
+			$header_ad      = caverna_sponsor_slot( 'horizontal', $header_ad_own, $header_ad_code, caverna_default_ad( 'horizontal', 'eager' ) );
 		}
 
 		if ( ( $show_header_ad && ( ! empty( $header_ad ) || is_customize_preview() ) ) || get_header_image() ) :

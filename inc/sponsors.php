@@ -35,8 +35,97 @@ add_action( 'init', 'caverna_register_sponsors' );
 
 function caverna_sponsor_fields() {
 	add_meta_box( 'caverna-sponsor-creatives', __( 'Imágenes de publicidad', 'caverna' ), 'caverna_sponsor_fields_markup', 'caverna_sponsor' );
+	add_meta_box( 'caverna-sponsor-schedule', __( 'Programación de la pauta', 'caverna' ), 'caverna_sponsor_schedule_markup', 'caverna_sponsor', 'side', 'high' );
 }
 add_action( 'add_meta_boxes_caverna_sponsor', 'caverna_sponsor_fields' );
+
+function caverna_sponsor_schedule( $post_id ) {
+	return (array) get_post_meta( $post_id, '_caverna_sponsor_schedule', true );
+}
+
+function caverna_sponsor_date( $day ) {
+	if ( ! preg_match( '/^[1-9]\d{3}-\d{2}-\d{2}$/D', $day ) ) {
+		return null;
+	}
+	$date = DateTimeImmutable::createFromFormat( '!Y-m-d', $day, wp_timezone() );
+	return $date && $date->format( 'Y-m-d' ) === $day ? $date : null;
+}
+
+function caverna_sponsor_state( $post_id, $today = null ) {
+	$schedule = caverna_sponsor_schedule( $post_id );
+	$today    = $today ?? wp_date( 'Y-m-d' );
+	if ( 'publish' !== get_post_status( $post_id ) ) {
+		return 'unpublished';
+	}
+	if ( ! empty( $schedule['paused'] ) ) {
+		return 'paused';
+	}
+	if ( ! empty( $schedule['start'] ) && $today < $schedule['start'] ) {
+		return 'scheduled';
+	}
+	if ( ! empty( $schedule['end'] ) && $today > $schedule['end'] ) {
+		return 'ended';
+	}
+	return 'running';
+}
+
+function caverna_sponsor_state_label( $post_id ) {
+	$labels = array(
+		'unpublished' => __( 'Sin publicar', 'caverna' ),
+		'paused'      => __( 'Pausada', 'caverna' ),
+		'scheduled'   => __( 'Programada', 'caverna' ),
+		'ended'       => __( 'Finalizada', 'caverna' ),
+		'running'     => __( 'Activa', 'caverna' ),
+	);
+	return $labels[ caverna_sponsor_state( $post_id ) ];
+}
+
+function caverna_sponsor_schedule_markup( $post ) {
+	$schedule = caverna_sponsor_schedule( $post->ID );
+	?>
+	<p><strong><?php echo esc_html( caverna_sponsor_state_label( $post->ID ) ); ?></strong></p>
+	<p><label for="caverna_sponsor_start"><?php esc_html_e( 'Fecha de inicio', 'caverna' ); ?></label><br>
+	<input type="date" id="caverna_sponsor_start" name="caverna_sponsor_schedule[start]" value="<?php echo esc_attr( $schedule['start'] ?? '' ); ?>"></p>
+	<p><label for="caverna_sponsor_end"><?php esc_html_e( 'Fecha de fin', 'caverna' ); ?></label><br>
+	<input type="date" id="caverna_sponsor_end" name="caverna_sponsor_schedule[end]" value="<?php echo esc_attr( $schedule['end'] ?? '' ); ?>"></p>
+	<p><label><input type="checkbox" name="caverna_sponsor_schedule[paused]" value="1" <?php checked( ! empty( $schedule['paused'] ) ); ?>>
+	<?php esc_html_e( 'Pausar la rotación', 'caverna' ); ?></label></p>
+	<p class="description"><?php esc_html_e( 'La fecha de fin incluye el día completo, según la hora del sitio. Dejá vacía una fecha si no querés poner ese límite.', 'caverna' ); ?></p>
+	<?php
+}
+
+function caverna_save_sponsor_schedule( $post_id, $raw ) {
+	$start = isset( $raw['start'] ) && is_string( $raw['start'] ) ? sanitize_text_field( $raw['start'] ) : '';
+	$end   = isset( $raw['end'] ) && is_string( $raw['end'] ) ? sanitize_text_field( $raw['end'] ) : '';
+	if ( ( $start && ! caverna_sponsor_date( $start ) ) || ( $end && ! caverna_sponsor_date( $end ) ) || ( $start && $end && $end < $start ) ) {
+		add_filter( 'redirect_post_location', static function ( $location ) {
+			return add_query_arg( 'caverna_schedule_error', '1', $location );
+		} );
+		return;
+	}
+	update_post_meta( $post_id, '_caverna_sponsor_schedule', array( 'start' => $start, 'end' => $end, 'paused' => '1' === ( $raw['paused'] ?? '' ) ) );
+}
+
+function caverna_sponsor_schedule_notice() {
+	$screen = get_current_screen();
+	if ( $screen && 'caverna_sponsor' === $screen->post_type && isset( $_GET['caverna_schedule_error'] ) ) {
+		echo '<div class="notice notice-error"><p>' . esc_html__( 'La programación anterior sigue vigente. Revisá que las fechas sean válidas y que el fin no sea anterior al inicio.', 'caverna' ) . '</p></div>';
+	}
+}
+add_action( 'admin_notices', 'caverna_sponsor_schedule_notice' );
+
+function caverna_sponsor_schedule_column( $columns ) {
+	$columns['caverna_schedule'] = __( 'Estado de la pauta', 'caverna' );
+	return $columns;
+}
+add_filter( 'manage_caverna_sponsor_posts_columns', 'caverna_sponsor_schedule_column' );
+
+function caverna_sponsor_schedule_column_value( $column, $post_id ) {
+	if ( 'caverna_schedule' === $column ) {
+		echo esc_html( caverna_sponsor_state_label( $post_id ) );
+	}
+}
+add_action( 'manage_caverna_sponsor_posts_custom_column', 'caverna_sponsor_schedule_column_value', 10, 2 );
 
 function caverna_sponsor_fields_markup( $post ) {
 	$creative = (array) get_post_meta( $post->ID, '_caverna_sponsor_creative', true );
@@ -98,6 +187,9 @@ function caverna_save_sponsor( $post_id ) {
 	}
 
 	update_post_meta( $post_id, '_caverna_sponsor_creative', $creative );
+	if ( isset( $_POST['caverna_sponsor_schedule'] ) && is_array( $_POST['caverna_sponsor_schedule'] ) ) {
+		caverna_save_sponsor_schedule( $post_id, wp_unslash( $_POST['caverna_sponsor_schedule'] ) );
+	}
 
 	if ( current_user_can( 'manage_options' ) && isset( $_POST['caverna_sponsor_client'] ) && is_scalar( $_POST['caverna_sponsor_client'] ) ) {
 		$client_id = absint( $_POST['caverna_sponsor_client'] );
@@ -155,9 +247,16 @@ function caverna_sponsor_catalog() {
 			'posts_per_page' => -1,
 		)
 	);
+	$today = wp_date( 'Y-m-d' );
 	foreach ( $sponsors as $sponsor ) {
+		if ( 'running' !== caverna_sponsor_state( $sponsor->ID, $today ) ) {
+			continue;
+		}
+		$schedule = caverna_sponsor_schedule( $sponsor->ID );
+		$end      = ! empty( $schedule['end'] ) ? caverna_sponsor_date( $schedule['end'] ) : null;
 		foreach ( caverna_sponsor_creatives( $sponsor ) as $format => $creative ) {
 			$creative['token'] = caverna_ad_metrics_token( $sponsor->ID, $format );
+			$creative['end']   = $end ? $end->modify( '+1 day' )->getTimestamp() : null;
 			$catalog[ $format ][] = $creative;
 		}
 	}
@@ -165,27 +264,26 @@ function caverna_sponsor_catalog() {
 	return $catalog;
 }
 
-function caverna_sponsor_slot( $format, $fallback ) {
-	$catalog = caverna_sponsor_catalog();
-	if ( empty( $catalog[ $format ] ) ) {
-		return $fallback;
+function caverna_sponsor_slot( $format, $own, $external = '', $default = '' ) {
+	$external = trim( (string) $external );
+	if ( $external && wp_rand( 0, 1 ) ) {
+		return $external;
 	}
-
-	$campaign = $catalog[ $format ][ wp_rand( 0, count( $catalog[ $format ] ) - 1 ) ];
-	$link     = $campaign['url'] ? ' href="' . esc_url( $campaign['url'] ) . '"' : '';
+	$fallback = trim( (string) $own ) ?: ( $external ?: $default );
 	return sprintf(
-		'<div class="caverna-sponsor-slot caverna-sponsor-slot--%1$s" data-sponsor-slot="%1$s" aria-label="%2$s" role="group"><a%3$s rel="sponsored"><img src="%4$s" alt="%5$s" loading="lazy" decoding="async"></a></div>',
+		'<div data-sponsor-placement%1$s><div data-sponsor-fallback>%2$s</div><div class="caverna-sponsor-slot caverna-sponsor-slot--%3$s" data-sponsor-slot="%3$s" aria-label="%4$s" role="group" hidden><a rel="sponsored"><img alt="" loading="lazy" decoding="async"></a></div></div>',
+		$fallback ? '' : ' hidden',
+		$fallback,
 		esc_attr( $format ),
-		esc_attr__( 'Publicidad', 'caverna' ),
-		$link,
-		esc_url( $campaign['src'] ),
-		esc_attr( $campaign['alt'] )
+		esc_attr__( 'Publicidad', 'caverna' )
 	);
 }
 
 function caverna_sponsors_ajax() {
-	$data = caverna_sponsor_catalog();
-	$data['siteToken'] = caverna_ad_metrics_token( 0, 'site' );
+	nocache_headers();
+	$data               = caverna_sponsor_catalog();
+	$data['siteToken']   = caverna_ad_metrics_token( 0, 'site' );
+	$data['serverTime']  = time();
 	wp_send_json_success( $data );
 }
 add_action( 'wp_ajax_caverna_sponsors', 'caverna_sponsors_ajax' );

@@ -111,12 +111,11 @@ function caverna_sponsor_preview_page() {
 			<?php foreach ( $sponsors as $sponsor ) : ?>
 				<?php
 				$creatives = caverna_sponsor_creatives( $sponsor );
-				$status    = get_post_status_object( $sponsor->post_status );
 				$edit      = get_edit_post_link( $sponsor->ID );
 				?>
 				<div class="caverna-admin-previews__campaign">
 					<h3><?php echo esc_html( get_the_title( $sponsor ) ); ?></h3>
-					<p><?php echo esc_html( $status->label ); ?><?php if ( $edit ) : ?> · <a href="<?php echo esc_url( $edit ); ?>"><?php esc_html_e( 'Editar campaña', 'caverna' ); ?></a><?php endif; ?></p>
+					<p><?php echo esc_html( caverna_sponsor_state_label( $sponsor->ID ) ); ?><?php if ( $edit ) : ?> · <a href="<?php echo esc_url( $edit ); ?>"><?php esc_html_e( 'Editar campaña', 'caverna' ); ?></a><?php endif; ?></p>
 					<?php if ( $creatives ) : ?>
 						<div class="caverna-admin-previews__grid">
 							<?php

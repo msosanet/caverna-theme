@@ -1584,19 +1584,18 @@ textarea:focus-visible {
 	.caverna-house-ad--horizontal,
 	.caverna-house-ad--vertical {
 		aspect-ratio: 3 / 1;
-		background: url("assets/ads/publicite-aqui-horizontal.png") center / 68% auto no-repeat;
+	}
+
+	.caverna-house-ad picture {
+		display: grid;
+		height: 100%;
+		place-items: center;
 	}
 
 	.caverna-house-ad img {
-		border-radius: 6px;
-	}
-
-	.caverna-house-ad--horizontal img,
-	.caverna-house-ad--vertical img {
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-		opacity: 0;
+		width: 68%;
+		height: auto;
+		border: 0;
 	}
 }
 

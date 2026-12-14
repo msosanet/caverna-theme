@@ -90,7 +90,7 @@ function caverna_ad_metrics_collect() {
 	if ( ! preg_match( '/^[a-f0-9]{32}$/D', $key ) || ( ! $is_site && ! $is_ad ) || ! caverna_ad_metrics_token_valid( $sponsor, $format, $token ) ) {
 		wp_send_json_error( null, 400 );
 	}
-	if ( $is_ad && ( 'caverna_sponsor' !== get_post_type( $sponsor ) || 'publish' !== get_post_status( $sponsor ) ) ) {
+	if ( $is_ad && ( 'caverna_sponsor' !== get_post_type( $sponsor ) || 'running' !== caverna_sponsor_state( $sponsor ) ) ) {
 		wp_send_json_error( null, 404 );
 	}
 	if ( ! caverna_ad_metrics_record( $key, $kind, $sponsor, $format ) ) {

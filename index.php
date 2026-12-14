@@ -127,10 +127,7 @@ get_header();
 							if ( 0 === $latest_count % 5 ) :
 								$inline_ad     = get_theme_mod( 'caverna_home_inline_ad', '' );
 								$inline_ad_own = get_theme_mod( 'caverna_home_inline_ad_own', '' );
-								$inline_pick   = caverna_pick_ad( $inline_ad, caverna_sponsor_slot( 'horizontal', $inline_ad_own ) );
-								if ( empty( $inline_pick ) ) {
-									$inline_pick = caverna_default_ad( 'horizontal' );
-								}
+								$inline_pick   = caverna_sponsor_slot( 'horizontal', $inline_ad_own, $inline_ad, caverna_default_ad() );
 								if ( ! empty( $inline_pick ) ) :
 									?>
 									<div class="home-ad">
@@ -166,30 +163,22 @@ get_header();
 
 				$inline_ad     = get_theme_mod( 'caverna_home_inline_ad', '' );
 				$inline_ad_own = get_theme_mod( 'caverna_home_inline_ad_own', '' );
-				$inline_pick   = caverna_pick_ad( $inline_ad, caverna_sponsor_slot( 'horizontal', $inline_ad_own ) );
-				if ( ! empty( $inline_pick ) ) :
-					?>
-					<section class="home-ad">
-						<div class="ad-banner ad-banner--leaderboard">
-							<?php echo $inline_pick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-						</div>
-					</section>
-					<?php
-				elseif ( is_active_sidebar( 'ad-home-inline' ) ) :
-					?>
-					<section class="home-ad">
-						<?php dynamic_sidebar( 'ad-home-inline' ); ?>
-					</section>
-					<?php
-				elseif ( is_customize_preview() ) :
-					?>
-					<section class="home-ad">
-						<div class="ad-placeholder ad-placeholder--leaderboard" aria-hidden="true">
-							Espacio publicidad (728x90)
-						</div>
-					</section>
-					<?php
-				endif;
+				$widget_ad     = '';
+				if ( ! $inline_ad && ! $inline_ad_own && is_active_sidebar( 'ad-home-inline' ) ) {
+					ob_start();
+					dynamic_sidebar( 'ad-home-inline' );
+					$widget_ad = ob_get_clean();
+				} elseif ( ! $inline_ad && ! $inline_ad_own && is_customize_preview() ) {
+					$widget_ad = '<div class="ad-placeholder ad-placeholder--leaderboard" aria-hidden="true">' . esc_html__( 'Espacio publicidad (728x90)', 'caverna' ) . '</div>';
+				}
+				$inline_pick = caverna_sponsor_slot( 'horizontal', $inline_ad_own, $inline_ad, $widget_ad );
+				?>
+				<section class="home-ad">
+					<div class="ad-banner ad-banner--leaderboard">
+						<?php echo $inline_pick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</div>
+				</section>
+				<?php
 				?>
 
 				<?php

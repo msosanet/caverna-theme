@@ -11,6 +11,23 @@
 	display: none;
 }
 
+[data-sponsor-placement][hidden],
+[data-sponsor-fallback][hidden],
+.home-ad:has(> .ad-banner > [data-sponsor-placement][hidden]) {
+	display: none;
+}
+
+[data-sponsor-placement] {
+	width: 100%;
+	min-width: 0;
+}
+
+[data-sponsor-placement]:not([hidden]):has(.caverna-house-ad--horizontal) {
+	display: grid;
+	align-items: center;
+	aspect-ratio: 3 / 1;
+}
+
 .caverna-sponsor-slot--horizontal {
 	max-width: 970px;
 	aspect-ratio: 4 / 1;
